@@ -108,7 +108,8 @@ backend/
 ├── src/main/java/com/pedro_2201/organizeme_api/
 │   ├── OrganizemeApiApplication.java
 │   ├── common/
-│   │   └── config/          # OpenApiConfig (metadados da API e esquemas JWT/Cookie no Swagger)
+│   │   ├── config/          # OpenApiConfig (metadados da API e esquemas JWT/Cookie no Swagger)
+│   │   └── exception/       # GlobalExceptionHandler, ErrorResponseDTO, GoalNotFoundException, TaskNotFoundException
 │   ├── auth/
 │   │   ├── config/          # ApplicationConfig, SecurityConfig (stateless + CORS)
 │   │   ├── controller/      # AuthController (/auth/register, /login, /logout, /me)
@@ -126,7 +127,6 @@ backend/
 │   └── task/
 │       ├── controller/      # TaskController (/tasks)
 │       ├── dto/             # TaskRequestDTO, TaskResponseDTO
-│       ├── exception/       # GobalExceptionHandler (@RestControllerAdvice), TaskNotFoundException
 │       ├── model/           # Task, Enum Priority (LOW, MEDIUM, HIGH)
 │       ├── repository/      # TaskRepository
 │       └── service/         # TaskService
