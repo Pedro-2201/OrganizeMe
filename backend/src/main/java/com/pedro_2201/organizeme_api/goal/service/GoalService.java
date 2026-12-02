@@ -1,6 +1,7 @@
 package com.pedro_2201.organizeme_api.goal.service;
 
 import com.pedro_2201.organizeme_api.auth.model.User;
+import com.pedro_2201.organizeme_api.common.exception.GoalNotFoundException;
 import com.pedro_2201.organizeme_api.goal.dto.GoalRequestDTO;
 import com.pedro_2201.organizeme_api.goal.dto.GoalResponseDTO;
 import com.pedro_2201.organizeme_api.goal.model.Goal;
@@ -8,10 +9,8 @@ import com.pedro_2201.organizeme_api.goal.repository.GoalRepository;
 import com.pedro_2201.organizeme_api.task.model.Task;
 import com.pedro_2201.organizeme_api.task.repository.TaskRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -35,7 +34,7 @@ public class GoalService {
     @Transactional(readOnly = true)
     public Goal getGoalEntityById(Long id, User user) {
         return goalRepository.findByIdAndUser(id, user)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Meta não encontrada com o ID: " + id));
+                .orElseThrow(() -> new GoalNotFoundException(id));
     }
 
     // Busca uma meta específica garantindo que ela pertence ao usuário autenticado e retorna o DTO

@@ -1,6 +1,7 @@
 package com.pedro_2201.organizeme_api.task.service;
 
 import com.pedro_2201.organizeme_api.auth.model.User;
+import com.pedro_2201.organizeme_api.common.exception.TaskNotFoundException;
 import com.pedro_2201.organizeme_api.goal.model.Goal;
 import com.pedro_2201.organizeme_api.goal.service.GoalService;
 import com.pedro_2201.organizeme_api.task.dto.TaskRequestDTO;
@@ -9,10 +10,8 @@ import com.pedro_2201.organizeme_api.task.model.Priority;
 import com.pedro_2201.organizeme_api.task.model.Task;
 import com.pedro_2201.organizeme_api.task.repository.TaskRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -36,7 +35,7 @@ public class TaskService {
     @Transactional(readOnly = true)
     public Task getTaskEntityById(Long id, User user) {
         return taskRepository.findByIdAndUser(id, user)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tarefa não encontrada com o ID: " + id));
+                .orElseThrow(() -> new TaskNotFoundException(id));
     }
 
     // Busca uma tarefa específica garantindo que pertence ao usuário autenticado e retorna o DTO

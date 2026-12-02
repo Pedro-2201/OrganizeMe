@@ -86,6 +86,9 @@ OrganizeMe/
 │   │   │   ├── model/           # Entidade User (UserDetails)
 │   │   │   ├── repository/      # UserRepository
 │   │   │   └── service/         # AuthService, JwtService
+│   │   ├── common/
+│   │   │   ├── config/          # OpenApiConfig
+│   │   │   └── exception/       # GlobalExceptionHandler, ErrorResponseDTO, GoalNotFoundException, TaskNotFoundException
 │   │   ├── goal/
 │   │   │   ├── controller/      # GoalController (/goals)
 │   │   │   ├── dto/             # GoalRequestDTO, GoalResponseDTO
@@ -95,7 +98,6 @@ OrganizeMe/
 │   │   └── task/
 │   │       ├── controller/      # TaskController (/tasks)
 │   │       ├── dto/             # TaskRequestDTO, TaskResponseDTO
-│   │       ├── exception/       # GobalExceptionHandler, TaskNotFoundException
 │   │       ├── model/           # Entidade Task, Enum Priority
 │   │       ├── repository/      # TaskRepository
 │   │       └── service/         # TaskService
@@ -262,7 +264,7 @@ As variáveis abaixo são configuradas no `.env` (utilizado pelo `docker-compose
 
 - **Cookies `HttpOnly` + `SameSite=Lax`:** O token JWT (`organizeme_token`) é emitido em cookie `HttpOnly` pelo backend e enviado automaticamente pelo navegador via `credentials: 'include'`, evitando exposição do token ao `localStorage` contra ataques XSS. A flag `Secure` é ativada automaticamente sob HTTPS ou quando `X-Forwarded-Proto: https` está presente.
 - **Autenticação Stateless:** A `SecurityFilterChain` do Spring Security opera com `SessionCreationPolicy.STATELESS`, validando cada requisição pelo `JwtAuthFilter`.
-- **Validação de Entrada & Contratos:** DTOs (`*RequestDTO` e `*ResponseDTO`) utilizam Jakarta Bean Validation (`@Valid`, `@NotBlank`, `@Email`, `@Size`, etc.) com tratamento global de exceções em `GobalExceptionHandler`.
+- **Validação de Entrada & Contratos:** DTOs (`*RequestDTO` e `*ResponseDTO`) utilizam Jakarta Bean Validation (`@Valid`, `@NotBlank`, `@Email`, `@Size`, etc.) com tratamento global de exceções em `GlobalExceptionHandler` retornando `ErrorResponseDTO`.
 - **Headers de Segurança no Nginx:** O arquivo `frontend/nginx.conf` define `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` e `Content-Security-Policy` (CSP).
 
 ---
