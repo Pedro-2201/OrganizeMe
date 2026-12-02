@@ -109,7 +109,7 @@ backend/
 │   ├── OrganizemeApiApplication.java
 │   ├── common/
 │   │   ├── config/          # OpenApiConfig (metadados da API e esquemas JWT/Cookie no Swagger)
-│   │   └── exception/       # GlobalExceptionHandler, ErrorResponseDTO, GoalNotFoundException, TaskNotFoundException
+│   │   └── exception/       # GlobalExceptionHandler, ErrorResponseDTO e exceções de domínio (NotFound, EmailAlreadyExists)
 │   ├── auth/
 │   │   ├── config/          # ApplicationConfig, SecurityConfig (stateless + CORS)
 │   │   ├── controller/      # AuthController (/auth/register, /login, /logout, /me)
