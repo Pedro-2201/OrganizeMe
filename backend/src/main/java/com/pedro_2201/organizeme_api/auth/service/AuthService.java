@@ -5,6 +5,8 @@ import com.pedro_2201.organizeme_api.auth.dto.LoginRequestDTO;
 import com.pedro_2201.organizeme_api.auth.dto.RegisterRequestDTO;
 import com.pedro_2201.organizeme_api.auth.model.User;
 import com.pedro_2201.organizeme_api.auth.repository.UserRepository;
+import com.pedro_2201.organizeme_api.common.exception.EmailAlreadyExistsException;
+import com.pedro_2201.organizeme_api.common.exception.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,7 +28,7 @@ public class AuthService {
     public AuthResponseDTO register(RegisterRequestDTO request) {
         // Valida se o email já está cadastrado no sistema
         if (userRepository.findByEmail(request.email()).isPresent()) {
-            throw new IllegalArgumentException("Email já cadastrado.");
+            throw new EmailAlreadyExistsException();
         }
 
         // Constrói a nova entidade User com a senha devidamente criptografada
@@ -52,7 +54,7 @@ public class AuthService {
 
         // Busca os dados do usuário autenticado no banco de dados
         User user = userRepository.findByEmail(request.email())
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado."));
+                .orElseThrow(UserNotFoundException::new);
 
         String token = jwtService.generateToken(user); // Gera o token JWT para o usuário autenticado
         return new AuthResponseDTO(token, user.getName(), user.getEmail());
