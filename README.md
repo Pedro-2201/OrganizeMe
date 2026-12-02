@@ -88,7 +88,7 @@ OrganizeMe/
 │   │   │   └── service/         # AuthService, JwtService
 │   │   ├── common/
 │   │   │   ├── config/          # OpenApiConfig
-│   │   │   └── exception/       # GlobalExceptionHandler, ErrorResponseDTO, GoalNotFoundException, TaskNotFoundException
+│   │   │   └── exception/       # GlobalExceptionHandler, ErrorResponseDTO e exceções de domínio
 │   │   ├── goal/
 │   │   │   ├── controller/      # GoalController (/goals)
 │   │   │   ├── dto/             # GoalRequestDTO, GoalResponseDTO

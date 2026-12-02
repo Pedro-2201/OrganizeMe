@@ -39,7 +39,8 @@ public class AuthController {
     @Operation(summary = "Cadastrar novo usuário", description = "Cria uma nova conta, emite o cookie HttpOnly de sessão e retorna o token JWT.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Usuário cadastrado com sucesso"),
-            @ApiResponse(responseCode = "400", description = "Dados inválidos ou e-mail já cadastrado", content = @Content)
+            @ApiResponse(responseCode = "400", description = "Dados inválidos na requisição", content = @Content),
+            @ApiResponse(responseCode = "409", description = "E-mail já cadastrado", content = @Content)
     })
     @PostMapping("/register") // Define o endpoint POST /auth/register - registra um novo usuário e emite cookie HttpOnly
     public ResponseEntity<AuthResponseDTO> register(
