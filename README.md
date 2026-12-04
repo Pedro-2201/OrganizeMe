@@ -79,7 +79,7 @@ OrganizeMe/
 ├── backend/
 │   ├── src/main/java/com/pedro_2201/organizeme_api/
 │   │   ├── auth/
-│   │   │   ├── config/          # SecurityConfig, ApplicationConfig (BCrypt, AuthProvider)
+│   │   │   ├── config/          # SecurityConfig, ApplicationConfig, RestAuthenticationEntryPoint, RestAccessDeniedHandler
 │   │   │   ├── controller/      # AuthController (/auth/register, /login, /logout, /me)
 │   │   │   ├── dto/             # AuthResponseDTO, LoginRequestDTO, RegisterRequestDTO
 │   │   │   ├── filter/          # JwtAuthFilter (extração via Cookie HttpOnly ou Bearer)

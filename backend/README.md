@@ -111,7 +111,7 @@ backend/
 │   │   ├── config/          # OpenApiConfig (metadados da API e esquemas JWT/Cookie no Swagger)
 │   │   └── exception/       # GlobalExceptionHandler, ErrorResponseDTO e exceções de domínio (NotFound, EmailAlreadyExists)
 │   ├── auth/
-│   │   ├── config/          # ApplicationConfig, SecurityConfig (stateless + CORS)
+│   │   ├── config/          # ApplicationConfig, SecurityConfig, RestAuthenticationEntryPoint, RestAccessDeniedHandler
 │   │   ├── controller/      # AuthController (/auth/register, /login, /logout, /me)
 │   │   ├── dto/             # AuthResponseDTO, LoginRequestDTO, RegisterRequestDTO
 │   │   ├── filter/          # JwtAuthFilter (lê cookie HttpOnly ou header Bearer)
