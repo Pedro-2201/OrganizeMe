@@ -1,6 +1,7 @@
 package com.pedro_2201.organizeme_api.auth.config;
 
 import com.pedro_2201.organizeme_api.auth.filter.JwtAuthFilter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -18,16 +19,13 @@ import java.util.List;
 
 @Configuration // Indica que a classe contém definições de beans de configuração do Spring
 @EnableWebSecurity // Habilita a segurança web customizada do Spring Security
+@RequiredArgsConstructor // Gera construtor com os campos 'final' para injeção de dependências
 public class SecurityConfig {
 
-    private final JwtAuthFilter jwtAuthFilter; // Filtro de autenticação JWT injetado via construtor
-    private final AuthenticationProvider authenticationProvider; // Provedor de autenticação injetado via construtor
-
-    // Construtor para injeção das dependências necessárias de segurança
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter, AuthenticationProvider authenticationProvider) {
-        this.jwtAuthFilter = jwtAuthFilter;
-        this.authenticationProvider = authenticationProvider;
-    }
+    private final JwtAuthFilter jwtAuthFilter; // Filtro de autenticação JWT
+    private final AuthenticationProvider authenticationProvider; // Provedor de autenticação
+    private final RestAuthenticationEntryPoint authenticationEntryPoint; // Resposta JSON 401 para requisições não autenticadas
+    private final RestAccessDeniedHandler accessDeniedHandler; // Resposta JSON 403 para acesso negado
 
     // Configura a cadeia de filtros de segurança (rotas públicas, autenticação e sessão stateless)
     @Bean
@@ -39,6 +37,10 @@ public class SecurityConfig {
                         .requestMatchers("/auth/register", "/auth/login", "/auth/logout").permitAll() // Rotas públicas de autenticação
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll() // Documentação Swagger pública
                         .anyRequest().authenticated() // Todas as outras rotas (incluindo /auth/me) exigem autenticação prévia
+                )
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(authenticationEntryPoint) // Trata 401 com JSON padronizado
+                        .accessDeniedHandler(accessDeniedHandler) // Trata 403 com JSON padronizado
                 )
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS) // Sem estado (Stateless): sem sessões no servidor
