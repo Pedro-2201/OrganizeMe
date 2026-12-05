@@ -1,7 +1,11 @@
 import { useState } from 'react'
+import FieldError from '../components/FieldError'
 import Icon from '../components/Icon'
 import InlineAlert from '../components/InlineAlert'
 import ThemeToggle from '../components/ThemeToggle'
+import { useFormErrors } from '../hooks/useFormErrors'
+
+const KNOWN_FIELDS = ['email', 'password']
 
 function LoginPage({ onLogin, onNavigate }) {
   const [email, setEmail] = useState('')
@@ -10,14 +14,19 @@ function LoginPage({ onLogin, onNavigate }) {
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const { formRef, fieldErrors, clearFieldError, showFieldErrors, handleApiError } =
+    useFormErrors(KNOWN_FIELDS)
 
   async function handleSubmit(event) {
     event.preventDefault()
     setErrorMessage('')
 
     const cleanEmail = email.trim()
-    if (!cleanEmail || !password) {
-      setErrorMessage('Por favor, preencha o email e a senha.')
+    const localErrors = {}
+    if (!cleanEmail) localErrors.email = 'O e-mail é obrigatório.'
+    if (!password) localErrors.password = 'A senha é obrigatória.'
+    if (Object.keys(localErrors).length > 0) {
+      showFieldErrors(localErrors)
       return
     }
 
@@ -28,7 +37,7 @@ function LoginPage({ onLogin, onNavigate }) {
         await onLogin({ email: cleanEmail, password, rememberMe })
       }
     } catch (err) {
-      setErrorMessage(err.message || 'Erro ao realizar login. Tente novamente.')
+      handleApiError(err, setErrorMessage, 'Erro ao realizar login. Tente novamente.')
     } finally {
       setIsLoading(false)
     }
@@ -57,7 +66,7 @@ function LoginPage({ onLogin, onNavigate }) {
           onDismiss={() => setErrorMessage('')}
         />
 
-        <form className="login-form" method="post" onSubmit={handleSubmit}>
+        <form ref={formRef} className="login-form" method="post" onSubmit={handleSubmit}>
           <div className="input-group">
             <label htmlFor="email">Email</label>
             <span id="login-email-hint" className="field-hint">
@@ -72,14 +81,23 @@ function LoginPage({ onLogin, onNavigate }) {
               required
               enterKeyHint="next"
               autoFocus
-              aria-describedby="login-email-hint"
-              aria-errormessage="login-email-error"
+              aria-invalid={fieldErrors.email ? 'true' : 'false'}
+              aria-describedby={
+                fieldErrors.email ? 'login-email-hint login-email-error' : 'login-email-hint'
+              }
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                clearFieldError('email')
+              }}
               placeholder="seu.email@exemplo.com"
             />
-            <div id="login-email-error" className="field-error-msg">
-              <Icon name="alert" size={13} /> Informe um endereço de email válido.
+            <div
+              id="login-email-error"
+              className={fieldErrors.email ? 'field-error-msg is-visible' : 'field-error-msg'}
+            >
+              <Icon name="alert" size={13} />{' '}
+              {fieldErrors.email || 'Informe um endereço de email válido.'}
             </div>
           </div>
 
@@ -95,8 +113,13 @@ function LoginPage({ onLogin, onNavigate }) {
                 autoComplete="current-password"
                 required
                 enterKeyHint="done"
+                aria-invalid={fieldErrors.password ? 'true' : 'false'}
+                aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  clearFieldError('password')
+                }}
                 placeholder="Digite sua senha"
               />
               <button
@@ -108,6 +131,7 @@ function LoginPage({ onLogin, onNavigate }) {
                 {showPassword ? <Icon name="eye-off" /> : <Icon name="eye" />}
               </button>
             </div>
+            <FieldError id="login-password-error" message={fieldErrors.password} />
           </div>
 
           <div className="remember-me-row">

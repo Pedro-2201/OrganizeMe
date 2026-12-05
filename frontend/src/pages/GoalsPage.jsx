@@ -1,8 +1,12 @@
 import { useMemo, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
+import FieldError from '../components/FieldError'
 import Icon from '../components/Icon'
 import InlineAlert from '../components/InlineAlert'
 import Modal from '../components/Modal'
+import { useFormErrors } from '../hooks/useFormErrors'
+
+const KNOWN_FIELDS = ['title', 'description', 'targetDate']
 
 const filters = [
   { value: 'todas', label: 'Todas' },
@@ -52,6 +56,14 @@ function GoalsPage({
   const [isSaving, setIsSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [goalForm, setGoalForm] = useState(emptyGoalState)
+  const {
+    formRef,
+    fieldErrors,
+    clearFieldError,
+    resetFieldErrors,
+    showFieldErrors,
+    handleApiError,
+  } = useFormErrors(KNOWN_FIELDS)
 
   const completedGoals = goals.filter((g) => g.completed).length
   const activeGoals = goals.length - completedGoals
@@ -76,6 +88,7 @@ function GoalsPage({
   function openNewGoalModal() {
     setGoalForm(emptyGoalState)
     setFormError('')
+    resetFieldErrors()
     setIsFormOpen(true)
   }
 
@@ -88,16 +101,21 @@ function GoalsPage({
       completed: Boolean(goal.completed),
     })
     setFormError('')
+    resetFieldErrors()
     setIsFormOpen(true)
   }
 
   async function handleSubmit(event) {
     event.preventDefault()
     const title = goalForm.title.trim()
-    if (!title) return
+    if (!title) {
+      showFieldErrors({ title: 'O título do objetivo é obrigatório.' })
+      return
+    }
 
     setIsSaving(true)
     setFormError('')
+    resetFieldErrors()
     try {
       await onCreateGoal({
         ...(goalForm.id ? { id: goalForm.id } : {}),
@@ -110,7 +128,7 @@ function GoalsPage({
       setIsFormOpen(false)
     } catch (submitError) {
       if (!submitError.isAuthError) {
-        setFormError(submitError.message)
+        handleApiError(submitError, setFormError, 'Não foi possível salvar o objetivo.')
       }
     } finally {
       setIsSaving(false)
@@ -328,7 +346,7 @@ function GoalsPage({
 
       {isFormOpen && (
         <Modal onClose={() => setIsFormOpen(false)} labelledBy="goal-form-title">
-          <form className="task-form" onSubmit={handleSubmit}>
+          <form ref={formRef} className="task-form" onSubmit={handleSubmit}>
             <div className="form-heading">
               <div>
                 <p className="eyebrow">
@@ -358,12 +376,16 @@ function GoalsPage({
               id="goal-title"
               data-autofocus
               required
+              aria-invalid={fieldErrors.title ? 'true' : 'false'}
+              aria-describedby={fieldErrors.title ? 'goal-title-error' : undefined}
               value={goalForm.title}
-              onChange={(event) =>
+              onChange={(event) => {
                 setGoalForm({ ...goalForm, title: event.target.value })
-              }
+                clearFieldError('title')
+              }}
               placeholder="Ex.: Dominar arquitetura de microsserviços"
             />
+            <FieldError id="goal-title-error" message={fieldErrors.title} />
 
             <label htmlFor="goal-description">
               Descrição <span>(opcional)</span>
@@ -371,12 +393,16 @@ function GoalsPage({
             <textarea
               id="goal-description"
               rows="3"
+              aria-invalid={fieldErrors.description ? 'true' : 'false'}
+              aria-describedby={fieldErrors.description ? 'goal-description-error' : undefined}
               value={goalForm.description}
-              onChange={(event) =>
+              onChange={(event) => {
                 setGoalForm({ ...goalForm, description: event.target.value })
-              }
+                clearFieldError('description')
+              }}
               placeholder="Descreva o resultado esperado e sua motivação..."
             />
+            <FieldError id="goal-description-error" message={fieldErrors.description} />
 
             <label htmlFor="goal-targetDate">
               Prazo limite <span>(opcional)</span>
@@ -384,11 +410,15 @@ function GoalsPage({
             <input
               id="goal-targetDate"
               type="date"
+              aria-invalid={fieldErrors.targetDate ? 'true' : 'false'}
+              aria-describedby={fieldErrors.targetDate ? 'goal-targetDate-error' : undefined}
               value={goalForm.targetDate}
-              onChange={(event) =>
+              onChange={(event) => {
                 setGoalForm({ ...goalForm, targetDate: event.target.value })
-              }
+                clearFieldError('targetDate')
+              }}
             />
+            <FieldError id="goal-targetDate-error" message={fieldErrors.targetDate} />
 
             <div className="form-actions">
               <button
