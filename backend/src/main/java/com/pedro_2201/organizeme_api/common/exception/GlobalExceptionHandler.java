@@ -105,9 +105,9 @@ public class GlobalExceptionHandler {
             fieldErrors.putIfAbsent(fieldError.getField(), fieldError.getDefaultMessage());
         }
 
-        String message = fieldErrors.values().stream()
-                .findFirst()
-                .orElse("Dados inválidos.");
+        String message = fieldErrors.size() == 1
+                ? fieldErrors.values().iterator().next()
+                : "Um ou mais campos possuem valores inválidos.";
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ErrorResponseDTO.ofValidation(message, request.getRequestURI(), fieldErrors));
