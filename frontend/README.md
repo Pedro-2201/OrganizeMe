@@ -49,6 +49,7 @@ frontend/
 ├── src/
 │   ├── components/
 │   │   ├── ConfirmDialog.jsx    # Diálogo de confirmação para ações destrutivas
+│   │   ├── FieldError.jsx       # Mensagem de erro contextual por campo de formulário
 │   │   ├── Icon.jsx             # Catálogo centralizado de ícones SVG (aria-hidden + currentColor)
 │   │   ├── InlineAlert.jsx      # Alerta inline (erro/info) com ação de retry e botão fechar
 │   │   ├── Modal.jsx            # Modal acessível sobre <dialog> nativo (Esc, foco e backdrop seguro)
@@ -59,6 +60,7 @@ frontend/
 │   │   └── AuthContext.jsx      # Estado global de autenticação e validação de sessão (/auth/me)
 │   ├── hooks/
 │   │   ├── useAuth.js           # Acesso ao AuthContext
+│   │   ├── useFormErrors.js     # Mapeamento de fieldErrors por campo e foco acessível
 │   │   └── useTheme.js          # Gerenciamento de tema (sistema + override em localStorage)
 │   ├── pages/
 │   │   ├── HomePage.jsx         # Dashboard com resumo, prioridades do dia e objetivos ativos
@@ -82,7 +84,7 @@ frontend/
 
 - **Comunicação com a API (`apiFetch`)**: todas as requisições passam por `src/services/api.js` com `credentials: 'include'` (cookie `HttpOnly`, sem armazenamento de JWT no `localStorage`) e tratamento centralizado de sessão expirada (`401`/`403`).
 - **Exibição de Erros Unificada**:
-  - **Formulários, modais e falhas de carregamento:** usam `InlineAlert` no próprio contexto (com botão *Tentar novamente* para falhas de carregamento).
+  - **Formulários, modais e falhas de carregamento:** erros de validação (`fieldErrors`) são exibidos diretamente abaixo de cada campo (`FieldError` + `aria-invalid`/`aria-describedby` + foco automático no primeiro campo inválido), enquanto erros gerais ou de carregamento usam `InlineAlert` (com botão *Tentar novamente* para falhas de carregamento).
   - **Mutações rápidas fora de modais (concluir/excluir):** notificadas exclusivamente via `Toast` montado uma única vez na raiz (`App.jsx`).
 - **Tema Claro/Escuro**: controlado por `<meta name="color-scheme" content="light dark">` sincronizado no CSS via `:root:has(...)` e `light-dark()`, com fallback `@media (prefers-color-scheme: dark)` e persistência em `localStorage` (`color-scheme`).
 - **Ícones e Acessibilidade**: todos os ícones ficam centralizados em `Icon.jsx` como SVGs decorativos (`aria-hidden="true"`), enquanto os nomes acessíveis ficam nos botões/controles que os envolvem. Modais usam `<dialog>` nativo via `showModal()`.

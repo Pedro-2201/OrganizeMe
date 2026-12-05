@@ -1,8 +1,20 @@
 import { useMemo, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
+import FieldError from '../components/FieldError'
 import Icon from '../components/Icon'
 import InlineAlert from '../components/InlineAlert'
 import Modal from '../components/Modal'
+import { useFormErrors } from '../hooks/useFormErrors'
+
+const KNOWN_FIELDS = [
+  'title',
+  'description',
+  'priority',
+  'goalId',
+  'goal',
+  'estimatedMinutes',
+  'spentMinutes',
+]
 
 const filters = [
   { value: 'todas', label: 'Todas' },
@@ -45,6 +57,14 @@ function TasksPage({
   const [isSaving, setIsSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [taskForm, setTaskForm] = useState(emptyFormState)
+  const {
+    formRef,
+    fieldErrors,
+    clearFieldError,
+    resetFieldErrors,
+    showFieldErrors,
+    handleApiError,
+  } = useFormErrors(KNOWN_FIELDS)
 
   const visibleTasks = useMemo(() => {
     return tasks.filter((task) => {
@@ -70,6 +90,7 @@ function TasksPage({
   function openNewTaskModal() {
     setTaskForm(emptyFormState)
     setFormError('')
+    resetFieldErrors()
     setIsFormOpen(true)
   }
 
@@ -85,16 +106,21 @@ function TasksPage({
       completed: Boolean(task.completed),
     })
     setFormError('')
+    resetFieldErrors()
     setIsFormOpen(true)
   }
 
   async function handleSubmit(event) {
     event.preventDefault()
     const title = taskForm.title.trim()
-    if (!title) return
+    if (!title) {
+      showFieldErrors({ title: 'O título da tarefa é obrigatório.' })
+      return
+    }
 
     setIsSaving(true)
     setFormError('')
+    resetFieldErrors()
     try {
       const payload = {
         ...(taskForm.id ? { id: taskForm.id } : {}),
@@ -111,7 +137,7 @@ function TasksPage({
       setIsFormOpen(false)
     } catch (submitError) {
       if (!submitError.isAuthError) {
-        setFormError(submitError.message)
+        handleApiError(submitError, setFormError, 'Não foi possível salvar a task.')
       }
     } finally {
       setIsSaving(false)
@@ -309,7 +335,7 @@ function TasksPage({
 
       {isFormOpen && (
         <Modal onClose={() => setIsFormOpen(false)} labelledBy="task-form-title">
-          <form className="task-form" onSubmit={handleSubmit}>
+          <form ref={formRef} className="task-form" onSubmit={handleSubmit}>
             <div className="form-heading">
               <div>
                 <p className="eyebrow">
@@ -341,12 +367,16 @@ function TasksPage({
               id="title"
               data-autofocus
               required
+              aria-invalid={fieldErrors.title ? 'true' : 'false'}
+              aria-describedby={fieldErrors.title ? 'task-title-error' : undefined}
               value={taskForm.title}
-              onChange={(event) =>
+              onChange={(event) => {
                 setTaskForm({ ...taskForm, title: event.target.value })
-              }
+                clearFieldError('title')
+              }}
               placeholder="Ex.: Preparar apresentação do projeto"
             />
+            <FieldError id="task-title-error" message={fieldErrors.title} />
 
             <label htmlFor="description">
               Descrição <span>(opcional)</span>
@@ -354,27 +384,35 @@ function TasksPage({
             <textarea
               id="description"
               rows="3"
+              aria-invalid={fieldErrors.description ? 'true' : 'false'}
+              aria-describedby={fieldErrors.description ? 'task-description-error' : undefined}
               value={taskForm.description}
-              onChange={(event) =>
+              onChange={(event) => {
                 setTaskForm({ ...taskForm, description: event.target.value })
-              }
+                clearFieldError('description')
+              }}
               placeholder="Adicione notas, links ou passos importantes..."
             />
+            <FieldError id="task-description-error" message={fieldErrors.description} />
 
             <div className="form-row">
               <div>
                 <label htmlFor="priority">Prioridade</label>
                 <select
                   id="priority"
+                  aria-invalid={fieldErrors.priority ? 'true' : 'false'}
+                  aria-describedby={fieldErrors.priority ? 'task-priority-error' : undefined}
                   value={taskForm.priority}
-                  onChange={(event) =>
+                  onChange={(event) => {
                     setTaskForm({ ...taskForm, priority: event.target.value })
-                  }
+                    clearFieldError('priority')
+                  }}
                 >
                   <option value="LOW">Baixa</option>
                   <option value="MEDIUM">Média</option>
                   <option value="HIGH">Alta</option>
                 </select>
+                <FieldError id="task-priority-error" message={fieldErrors.priority} />
               </div>
 
               <div>
@@ -383,10 +421,16 @@ function TasksPage({
                 </label>
                 <select
                   id="goalId"
-                  value={taskForm.goalId}
-                  onChange={(event) =>
-                    setTaskForm({ ...taskForm, goalId: event.target.value })
+                  aria-invalid={fieldErrors.goalId || fieldErrors.goal ? 'true' : 'false'}
+                  aria-describedby={
+                    fieldErrors.goalId || fieldErrors.goal ? 'task-goal-error' : undefined
                   }
+                  value={taskForm.goalId}
+                  onChange={(event) => {
+                    setTaskForm({ ...taskForm, goalId: event.target.value })
+                    clearFieldError('goalId')
+                    clearFieldError('goal')
+                  }}
                 >
                   <option value="">Sem vínculo</option>
                   {goals.map((goal) => (
@@ -395,6 +439,10 @@ function TasksPage({
                     </option>
                   ))}
                 </select>
+                <FieldError
+                  id="task-goal-error"
+                  message={fieldErrors.goalId || fieldErrors.goal}
+                />
               </div>
             </div>
 
@@ -407,14 +455,23 @@ function TasksPage({
                   id="estimatedMinutes"
                   type="number"
                   min="0"
+                  aria-invalid={fieldErrors.estimatedMinutes ? 'true' : 'false'}
+                  aria-describedby={
+                    fieldErrors.estimatedMinutes ? 'task-estimated-error' : undefined
+                  }
                   value={taskForm.estimatedMinutes}
-                  onChange={(event) =>
+                  onChange={(event) => {
                     setTaskForm({
                       ...taskForm,
                       estimatedMinutes: event.target.value,
                     })
-                  }
+                    clearFieldError('estimatedMinutes')
+                  }}
                   placeholder="Ex.: 45"
+                />
+                <FieldError
+                  id="task-estimated-error"
+                  message={fieldErrors.estimatedMinutes}
                 />
               </div>
 
@@ -426,15 +483,19 @@ function TasksPage({
                   id="spentMinutes"
                   type="number"
                   min="0"
+                  aria-invalid={fieldErrors.spentMinutes ? 'true' : 'false'}
+                  aria-describedby={fieldErrors.spentMinutes ? 'task-spent-error' : undefined}
                   value={taskForm.spentMinutes}
-                  onChange={(event) =>
+                  onChange={(event) => {
                     setTaskForm({
                       ...taskForm,
                       spentMinutes: event.target.value,
                     })
-                  }
+                    clearFieldError('spentMinutes')
+                  }}
                   placeholder="Ex.: 20"
                 />
+                <FieldError id="task-spent-error" message={fieldErrors.spentMinutes} />
               </div>
             </div>
 

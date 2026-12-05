@@ -1,7 +1,11 @@
 import { useState } from 'react'
+import FieldError from '../components/FieldError'
 import Icon from '../components/Icon'
 import InlineAlert from '../components/InlineAlert'
 import ThemeToggle from '../components/ThemeToggle'
+import { useFormErrors } from '../hooks/useFormErrors'
+
+const KNOWN_FIELDS = ['name', 'email', 'password']
 
 const strengthLevels = [
   { label: 'Muito fraca', color: '#e11d48' },
@@ -30,6 +34,8 @@ function RegisterPage({ onRegister, onNavigate }) {
   const strength = getPasswordStrength(password)
   const [isLoading, setIsLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const { formRef, fieldErrors, clearFieldError, showFieldErrors, handleApiError } =
+    useFormErrors(KNOWN_FIELDS)
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -38,13 +44,16 @@ function RegisterPage({ onRegister, onNavigate }) {
     const cleanName = name.trim()
     const cleanEmail = email.trim()
 
-    if (!cleanName || !cleanEmail || !password) {
-      setErrorMessage('Por favor, preencha todos os campos.')
-      return
+    const localErrors = {}
+    if (!cleanName) localErrors.name = 'O nome é obrigatório.'
+    if (!cleanEmail) localErrors.email = 'O e-mail é obrigatório.'
+    if (!password) {
+      localErrors.password = 'A senha é obrigatória.'
+    } else if (password.length < 6) {
+      localErrors.password = 'A senha deve conter no mínimo 6 caracteres.'
     }
-
-    if (password.length < 6) {
-      setErrorMessage('A senha deve conter no mínimo 6 caracteres.')
+    if (Object.keys(localErrors).length > 0) {
+      showFieldErrors(localErrors)
       return
     }
 
@@ -55,7 +64,7 @@ function RegisterPage({ onRegister, onNavigate }) {
         await onRegister({ name: cleanName, email: cleanEmail, password })
       }
     } catch (err) {
-      setErrorMessage(err.message || 'Erro ao criar conta. Tente novamente.')
+      handleApiError(err, setErrorMessage, 'Erro ao criar conta. Tente novamente.')
     } finally {
       setIsLoading(false)
     }
@@ -86,7 +95,7 @@ function RegisterPage({ onRegister, onNavigate }) {
           onDismiss={() => setErrorMessage('')}
         />
 
-        <form className="login-form" method="post" onSubmit={handleSubmit}>
+        <form ref={formRef} className="login-form" method="post" onSubmit={handleSubmit}>
           <div className="input-group">
             <label htmlFor="name">Nome completo</label>
             <input
@@ -97,10 +106,16 @@ function RegisterPage({ onRegister, onNavigate }) {
               required
               enterKeyHint="next"
               autoFocus
+              aria-invalid={fieldErrors.name ? 'true' : 'false'}
+              aria-describedby={fieldErrors.name ? 'reg-name-error' : undefined}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value)
+                clearFieldError('name')
+              }}
               placeholder="Ex.: Pedro Xavier"
             />
+            <FieldError id="reg-name-error" message={fieldErrors.name} />
           </div>
 
           <div className="input-group">
@@ -116,14 +131,23 @@ function RegisterPage({ onRegister, onNavigate }) {
               spellCheck="false"
               required
               enterKeyHint="next"
-              aria-describedby="reg-email-hint"
-              aria-errormessage="reg-email-error"
+              aria-invalid={fieldErrors.email ? 'true' : 'false'}
+              aria-describedby={
+                fieldErrors.email ? 'reg-email-hint reg-email-error' : 'reg-email-hint'
+              }
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                clearFieldError('email')
+              }}
               placeholder="seu.email@exemplo.com"
             />
-            <div id="reg-email-error" className="field-error-msg">
-              <Icon name="alert" size={13} /> Informe um endereço de email válido.
+            <div
+              id="reg-email-error"
+              className={fieldErrors.email ? 'field-error-msg is-visible' : 'field-error-msg'}
+            >
+              <Icon name="alert" size={13} />{' '}
+              {fieldErrors.email || 'Informe um endereço de email válido.'}
             </div>
           </div>
 
@@ -141,9 +165,17 @@ function RegisterPage({ onRegister, onNavigate }) {
                 required
                 minLength={6}
                 enterKeyHint="done"
-                aria-describedby="reg-password-hint reg-password-strength"
+                aria-invalid={fieldErrors.password ? 'true' : 'false'}
+                aria-describedby={
+                  fieldErrors.password
+                    ? 'reg-password-hint reg-password-strength reg-password-error'
+                    : 'reg-password-hint reg-password-strength'
+                }
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  clearFieldError('password')
+                }}
                 placeholder="Crie uma senha segura"
               />
               <button
@@ -155,6 +187,7 @@ function RegisterPage({ onRegister, onNavigate }) {
                 {showPassword ? <Icon name="eye-off" /> : <Icon name="eye" />}
               </button>
             </div>
+            <FieldError id="reg-password-error" message={fieldErrors.password} />
             {strength && (
               <div className="password-strength" id="reg-password-strength">
                 <div className="password-strength-bar" aria-hidden="true">
