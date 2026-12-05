@@ -8,11 +8,12 @@ export function setUnauthorizedHandler(handler) {
 }
 
 export class ApiError extends Error {
-  constructor(message, status, { isAuthError = false } = {}) {
+  constructor(message, status, { isAuthError = false, fieldErrors = null } = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.isAuthError = isAuthError
+    this.fieldErrors = fieldErrors
   }
 }
 
@@ -47,7 +48,15 @@ export async function apiFetch(url, options = {}) {
 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))
-    throw new ApiError(data.message || defaultErrorMessage, response.status)
+    const fieldErrors =
+      data.fieldErrors &&
+      typeof data.fieldErrors === 'object' &&
+      !Array.isArray(data.fieldErrors)
+        ? data.fieldErrors
+        : null
+    throw new ApiError(data.message || defaultErrorMessage, response.status, {
+      fieldErrors,
+    })
   }
 
   if (response.status === 204) {

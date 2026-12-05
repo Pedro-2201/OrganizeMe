@@ -1517,6 +1517,10 @@ a:focus-visible,
   margin-right: 4px;
 }
 
+.field-error-msg.is-visible {
+  display: block;
+}
+
 .input-group input:user-invalid {
   border-color: var(--rose);
   background-color: var(--rose-soft);
@@ -1526,8 +1530,16 @@ a:focus-visible,
   display: block;
 }
 
-.input-group input:user-valid {
+.input-group input:user-valid:not([aria-invalid="true"]) {
   border-color: var(--emerald);
+}
+
+.input-group input[aria-invalid="true"],
+.task-form input[aria-invalid="true"],
+.task-form textarea[aria-invalid="true"],
+.task-form select[aria-invalid="true"] {
+  border-color: var(--rose);
+  background-color: var(--rose-soft);
 }
 
 /* ─── Páginas de Autenticação (Login / Cadastro) ─────────────────────────── */
