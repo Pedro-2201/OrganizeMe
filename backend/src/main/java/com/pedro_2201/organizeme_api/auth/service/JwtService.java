@@ -15,11 +15,16 @@ import java.util.function.Function;
 @Service // Indica que a classe é um componente de serviço do Spring (contém as regras de negócio)
 public class JwtService {
 
-    @Value("${jwt.secret}") // Injeta a chave secreta configurada no application.properties
-    private String secretKey; // Chave secreta em Base64 utilizada para assinar os tokens JWT
+    private final String secretKey; // Chave secreta em Base64 utilizada para assinar os tokens JWT
+    private final long jwtExpiration; // Tempo de validade do token JWT em milissegundos
 
-    @Value("${jwt.expiration}") // Injeta o tempo de expiração configurado no application.properties
-    private long jwtExpiration; // Tempo de validade do token JWT em milissegundos
+    public JwtService(
+            @Value("${jwt.secret}") String secretKey, // Injeta a chave secreta configurada no application.properties
+            @Value("${jwt.expiration}") long jwtExpiration // Injeta o tempo de expiração configurado no application.properties
+    ) {
+        this.secretKey = secretKey;
+        this.jwtExpiration = jwtExpiration;
+    }
 
     // Retorna o tempo de expiração do token em segundos (usado para Max-Age do cookie HttpOnly)
     public long getJwtExpirationSeconds() {
