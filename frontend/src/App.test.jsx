@@ -1,0 +1,242 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import App from './App'
+
+function jsonResponse(body, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: new Headers({
+      'content-type': body === null ? '' : 'application/json',
+    }),
+    json: async () => body,
+  }
+}
+
+describe('App — Fluxos integrados de Login, Tasks e Goals', () => {
+  it('realiza login ponta a ponta, carrega tasks/goals e exibe mensagem de boas-vindas', async () => {
+    const user = userEvent.setup()
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
+      const url = String(input)
+      const method = init.method || 'GET'
+
+      if (url === '/auth/me' && method === 'GET') {
+        return jsonResponse({ message: 'Não autenticado' }, 401)
+      }
+      if (url === '/auth/login' && method === 'POST') {
+        return jsonResponse({ name: 'Maria Silva', email: 'maria@email.com' }, 200)
+      }
+      if (url === '/tasks' && method === 'GET') {
+        return jsonResponse([
+          { id: 1, title: 'Task inicial', completed: false, priority: 'MEDIUM', goal: null },
+        ])
+      }
+      if (url === '/goals' && method === 'GET') {
+        return jsonResponse([
+          { id: 10, title: 'Objetivo inicial', completed: false, targetDate: null },
+        ])
+      }
+      throw new Error(`Chamada inesperada: ${method} ${url}`)
+    })
+
+    render(<App />)
+
+    expect(await screen.findByText('Bem-vindo de volta')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Email'), 'maria@email.com')
+    await user.type(screen.getByLabelText('Senha'), 'Senha@123')
+    await user.click(screen.getByRole('button', { name: 'Entrar no Workspace' }))
+
+    expect(await screen.findByText('Maria Silva')).toBeInTheDocument()
+    expect(await screen.findByText('Bem-vindo de volta, Maria!')).toBeInTheDocument()
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/auth/login',
+      expect.objectContaining({
+        method: 'POST',
+        credentials: 'include',
+        body: JSON.stringify({ email: 'maria@email.com', password: 'Senha@123' }),
+      })
+    )
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/tasks',
+      expect.objectContaining({ credentials: 'include' })
+    )
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/goals',
+      expect.objectContaining({ credentials: 'include' })
+    )
+  })
+
+  it('executa fluxo integrado de criar, concluir e excluir uma task', async () => {
+    const user = userEvent.setup()
+    window.location.hash = '#tasks'
+
+    const createdTask = {
+      id: 101,
+      title: 'Escrever testes do OrganizeMe',
+      description: 'Fluxo integrado',
+      completed: false,
+      priority: 'HIGH',
+      estimatedMinutes: 30,
+      spentMinutes: 0,
+      goal: null,
+    }
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
+      const url = String(input)
+      const method = init.method || 'GET'
+
+      if (url === '/auth/me' && method === 'GET') {
+        return jsonResponse({ name: 'Maria Silva', email: 'maria@email.com' })
+      }
+      if (url === '/tasks' && method === 'GET') {
+        return jsonResponse([])
+      }
+      if (url === '/goals' && method === 'GET') {
+        return jsonResponse([])
+      }
+      if (url === '/tasks' && method === 'POST') {
+        return jsonResponse(createdTask, 201)
+      }
+      if (url === '/tasks/101/toggle' && method === 'PATCH') {
+        return jsonResponse({ ...createdTask, completed: true })
+      }
+      if (url === '/tasks/101' && method === 'DELETE') {
+        return jsonResponse(null, 204)
+      }
+      throw new Error(`Chamada inesperada: ${method} ${url}`)
+    })
+
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Minhas tasks' })).toBeInTheDocument()
+
+    // Criar task
+    await user.click(screen.getByRole('button', { name: /Nova task/i }))
+    await user.type(screen.getByLabelText('Título'), 'Escrever testes do OrganizeMe')
+    await user.click(screen.getByRole('button', { name: 'Adicionar task' }))
+
+    expect(await screen.findByText('Escrever testes do OrganizeMe')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Task "Escrever testes do OrganizeMe" criada com sucesso!')
+    ).toBeInTheDocument()
+
+    // Concluir task
+    await user.click(
+      screen.getByRole('button', { name: 'Concluir Escrever testes do OrganizeMe' })
+    )
+    expect(
+      await screen.findByRole('button', { name: 'Reabrir Escrever testes do OrganizeMe' })
+    ).toBeInTheDocument()
+
+    // Excluir task
+    await user.click(
+      screen.getByRole('button', { name: 'Excluir Escrever testes do OrganizeMe' })
+    )
+    const confirmDialog = screen.getByRole('alertdialog')
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Excluir' }))
+
+    expect(await screen.findByText('Task "Escrever testes do OrganizeMe" excluída.')).toBeInTheDocument()
+    expect(screen.queryByText('Escrever testes do OrganizeMe')).not.toBeInTheDocument()
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/tasks',
+      expect.objectContaining({ method: 'POST', credentials: 'include' })
+    )
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/tasks/101/toggle',
+      expect.objectContaining({ method: 'PATCH', credentials: 'include' })
+    )
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/tasks/101',
+      expect.objectContaining({ method: 'DELETE', credentials: 'include' })
+    )
+  })
+
+  it('executa fluxo integrado de criar, concluir e excluir um objetivo', async () => {
+    const user = userEvent.setup()
+    window.location.hash = '#objetivos'
+
+    const createdGoal = {
+      id: 202,
+      title: 'Concluir Fase 1 do Roadmap',
+      description: 'Cobertura de testes',
+      targetDate: '2026-12-31',
+      completed: false,
+    }
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
+      const url = String(input)
+      const method = init.method || 'GET'
+
+      if (url === '/auth/me' && method === 'GET') {
+        return jsonResponse({ name: 'Maria Silva', email: 'maria@email.com' })
+      }
+      if (url === '/tasks' && method === 'GET') {
+        return jsonResponse([])
+      }
+      if (url === '/goals' && method === 'GET') {
+        return jsonResponse([])
+      }
+      if (url === '/goals' && method === 'POST') {
+        return jsonResponse(createdGoal, 201)
+      }
+      if (url === '/goals/202/toggle' && method === 'PATCH') {
+        return jsonResponse({ ...createdGoal, completed: true })
+      }
+      if (url === '/goals/202' && method === 'DELETE') {
+        return jsonResponse(null, 204)
+      }
+      throw new Error(`Chamada inesperada: ${method} ${url}`)
+    })
+
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Meus objetivos' })).toBeInTheDocument()
+
+    // Criar objetivo
+    await user.click(screen.getByRole('button', { name: /Novo objetivo/i }))
+    await user.type(screen.getByLabelText('Título'), 'Concluir Fase 1 do Roadmap')
+    await user.click(screen.getByRole('button', { name: 'Criar objetivo' }))
+
+    expect(await screen.findByText('Concluir Fase 1 do Roadmap')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Objetivo "Concluir Fase 1 do Roadmap" criado com sucesso!')
+    ).toBeInTheDocument()
+
+    // Concluir objetivo
+    await user.click(
+      screen.getByRole('button', { name: 'Concluir Concluir Fase 1 do Roadmap' })
+    )
+    expect(
+      await screen.findByRole('button', { name: 'Reabrir Concluir Fase 1 do Roadmap' })
+    ).toBeInTheDocument()
+
+    // Excluir objetivo
+    await user.click(
+      screen.getByRole('button', { name: 'Excluir Concluir Fase 1 do Roadmap' })
+    )
+    const confirmDialog = screen.getByRole('alertdialog')
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Excluir' }))
+
+    expect(
+      await screen.findByText('Objetivo "Concluir Fase 1 do Roadmap" excluído.')
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Concluir Fase 1 do Roadmap')).not.toBeInTheDocument()
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/goals',
+      expect.objectContaining({ method: 'POST', credentials: 'include' })
+    )
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/goals/202/toggle',
+      expect.objectContaining({ method: 'PATCH', credentials: 'include' })
+    )
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/goals/202',
+      expect.objectContaining({ method: 'DELETE', credentials: 'include' })
+    )
+  })
+})
