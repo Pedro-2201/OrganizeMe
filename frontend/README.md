@@ -11,6 +11,7 @@ Interface web do **OrganizeMe** construída com **React 19** e **Vite 8**, servi
 - **React 19** + **Vite 8**
 - **CSS3** com tokens semânticos e tema claro/escuro nativo (`color-scheme` + `light-dark()`)
 - **Oxlint** para análise estática
+- **Vitest + React Testing Library** (`jsdom` + `@testing-library/user-event`) para testes automatizados
 - **Nginx Alpine** (build multi-stage + proxy reverso + headers de segurança/CSP)
 
 ---
@@ -28,6 +29,12 @@ npm run dev
 
 # Executar linter (Oxlint)
 npm run lint
+
+# Executar testes automatizados (Vitest + React Testing Library)
+npm test
+
+# Executar testes em modo watch
+npm run test:watch
 
 # Gerar build de produção em dist/
 npm run build
@@ -65,12 +72,18 @@ frontend/
 │   ├── pages/
 │   │   ├── HomePage.jsx         # Dashboard com resumo, prioridades do dia e objetivos ativos
 │   │   ├── TasksPage.jsx        # Listagem, busca, filtros e CRUD de tarefas
+│   │   ├── TasksPage.test.jsx   # Testes RTL das operações de tasks
 │   │   ├── GoalsPage.jsx        # Listagem, busca, filtros, prazos e CRUD de objetivos
+│   │   ├── GoalsPage.test.jsx   # Testes RTL das operações de goals
 │   │   ├── LoginPage.jsx        # Tela de autenticação
+│   │   ├── LoginPage.test.jsx   # Testes RTL de autenticação e validação de login
 │   │   └── RegisterPage.jsx     # Tela de cadastro com medidor de força de senha
 │   ├── services/
 │   │   └── api.js               # Cliente HTTP centralizado (apiFetch + ApiError + handler 401/403)
+│   ├── test/
+│   │   └── setup.js             # Configuração global (@testing-library/jest-dom + polyfills jsdom)
 │   ├── App.jsx                  # Composição da aplicação, estado de dados e roteamento por hash
+│   ├── App.test.jsx             # Testes integrados de login, tasks e goals com mock de fetch
 │   ├── App.css                  # Tokens de tema e estilos da aplicação
 │   └── main.jsx                 # Ponto de entrada React
 ├── Dockerfile                   # Build multi-stage (Node 20 -> Nginx Alpine)
