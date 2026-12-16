@@ -37,8 +37,11 @@ cd backend
 # Iniciar a API em http://localhost:8080
 ./mvnw spring-boot:run
 
-# Executar os testes automatizados
+# Executar os testes automatizados (suíte completa; requer PostgreSQL ativo)
 ./mvnw test
+
+# Executar apenas os testes unitários dos services (sem depender do PostgreSQL)
+./mvnw test -Dtest="*ServiceTest"
 
 # Gerar o pacote .jar em target/
 ./mvnw clean package
@@ -51,8 +54,11 @@ cd backend
 # Iniciar a API em http://localhost:8080
 .\mvnw.cmd spring-boot:run
 
-# Executar os testes automatizados
+# Executar os testes automatizados (suíte completa; requer PostgreSQL ativo)
 .\mvnw.cmd test
+
+# Executar apenas os testes unitários dos services (sem depender do PostgreSQL)
+.\mvnw.cmd test "-Dtest=*ServiceTest"
 
 # Gerar o pacote .jar em target/
 .\mvnw.cmd clean package
@@ -133,7 +139,13 @@ backend/
 ├── src/main/resources/
 │   └── application.properties
 ├── src/test/java/com/pedro_2201/organizeme_api/
-│   └── OrganizemeApiApplicationTests.java
+│   ├── OrganizemeApiApplicationTests.java
+│   ├── auth/
+│   │   └── service/         # AuthServiceTest, JwtServiceTest
+│   ├── goal/
+│   │   └── service/         # GoalServiceTest
+│   └── task/
+│       └── service/         # TaskServiceTest
 ├── Dockerfile               # Build multi-stage (Maven + Eclipse Temurin JRE 21)
 ├── mvnw / mvnw.cmd          # Maven Wrapper
 └── pom.xml
