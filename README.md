@@ -56,7 +56,7 @@ A aplicação combina uma API RESTful stateless construída com **Spring Boot** 
   - Resumo executivo com contadores de tarefas pendentes/concluídas, taxa de conclusão geral, lista de prioridades ordenadas por urgência e acompanhamento rápido das metas ativas.
 - **UX & Acessibilidade**
   - Modais acessíveis construídos sobre `<dialog>` nativo (gerenciamento de foco, `Esc` e proteção contra perda de dados ao arrastar seleção).
-  - Diálogo de confirmação antes de excluir itens, alertas contextuais (`InlineAlert`), ícones SVG centralizados (`Icon.jsx`), medidor de força de senha no cadastro, validação nativa com `:user-invalid`/`:user-valid` e notificação via `Toast` único na raiz.
+  - Diálogo de confirmação antes de excluir itens, alertas contextuais (`InlineAlert`), exibição de erros por campo (`FieldError` + `useFormErrors` com `aria-invalid` e foco automático), ícones SVG centralizados (`Icon.jsx`), medidor de força de senha no cadastro, validação nativa com `:user-invalid`/`:user-valid` e notificação via `Toast` único na raiz.
   - **Modo Escuro (Dark Mode):** alternância entre tema claro e escuro (`ThemeToggle`) com detecção da preferência do sistema, persistência e script síncrono preventivo contra flash visual (FOUC).
 
 ---
@@ -65,8 +65,8 @@ A aplicação combina uma API RESTful stateless construída com **Spring Boot** 
 
 | Camada | Tecnologias |
 | --- | --- |
-| **Backend** | Java 21, Spring Boot 3.4.3, Spring Web, Spring Data JPA, Spring Security, Bean Validation, JJWT 0.12.6, Lombok, Springdoc OpenAPI (Swagger UI) |
-| **Frontend** | React 19, Vite 8, CSS3, Oxlint |
+| **Backend** | Java 21, Spring Boot 3.4.3, Spring Web, Spring Data JPA, Spring Security, Bean Validation, JJWT 0.12.6, Lombok, Springdoc OpenAPI (Swagger UI), JUnit 5 + Mockito |
+| **Frontend** | React 19, Vite 8, CSS3, Oxlint, Vitest + React Testing Library |
 | **Banco de Dados** | PostgreSQL 16 (Alpine no Docker) |
 | **Infra & Proxy** | Docker, Docker Compose, Nginx Alpine (multi-stage builds e proxy reverso) |
 
@@ -76,6 +76,8 @@ A aplicação combina uma API RESTful stateless construída com **Spring Boot** 
 
 ```text
 OrganizeMe/
+├── .github/
+│   └── PULL_REQUEST_TEMPLATE.md # Checklist de revisão e sincronização de contratos/docs
 ├── backend/
 │   ├── src/main/java/com/pedro_2201/organizeme_api/
 │   │   ├── auth/
@@ -103,6 +105,11 @@ OrganizeMe/
 │   │       └── service/         # TaskService
 │   ├── src/main/resources/
 │   │   └── application.properties
+│   ├── src/test/java/com/pedro_2201/organizeme_api/
+│   │   ├── auth/service/        # AuthServiceTest, JwtServiceTest
+│   │   ├── goal/service/        # GoalServiceTest
+│   │   ├── task/service/        # TaskServiceTest
+│   │   └── OrganizemeApiApplicationTests.java
 │   ├── Dockerfile               # Build multi-stage (Maven + Eclipse Temurin JRE 21)
 │   ├── README.md                # Guia técnico do backend (execução local, env vars, Swagger)
 │   └── pom.xml
@@ -110,12 +117,14 @@ OrganizeMe/
 │   ├── public/
 │   │   └── theme-init.js        # Inicialização síncrona do tema claro/escuro (anti-FOUC)
 │   ├── src/
-│   │   ├── components/          # ConfirmDialog, Icon, InlineAlert, Modal, Sidebar, ThemeToggle, Toast
+│   │   ├── components/          # ConfirmDialog, FieldError, Icon, InlineAlert, Modal, Sidebar, ThemeToggle, Toast
 │   │   ├── contexts/            # AuthContext
-│   │   ├── hooks/               # useAuth, useTheme
-│   │   ├── pages/               # HomePage, TasksPage, GoalsPage, LoginPage, RegisterPage
+│   │   ├── hooks/               # useAuth, useFormErrors, useTheme
+│   │   ├── pages/               # HomePage, TasksPage, GoalsPage, LoginPage, RegisterPage (+ *.test.jsx)
 │   │   ├── services/            # api.js (cliente HTTP centralizado com credentials: 'include')
+│   │   ├── test/                # setup.js (configuração Vitest + Testing Library)
 │   │   ├── App.jsx
+│   │   ├── App.test.jsx
 │   │   └── App.css
 │   ├── Dockerfile               # Build multi-stage (Node 20 + Nginx Alpine)
 │   ├── nginx.conf               # Proxy reverso para API/Swagger + headers de segurança
@@ -175,7 +184,7 @@ docker compose down
 
 **Pré-requisitos:**
 - **Java 21 (JDK)**
-- **Node.js 20+** e npm
+- **Node.js 20.19+ ou 22.12+** e npm *(exigido pelo Vite 8)*
 - **PostgreSQL 16** em execução na porta `5432`
 
 1. **Configure o banco de dados PostgreSQL:**
@@ -189,7 +198,7 @@ docker compose down
    cd backend
    ./mvnw spring-boot:run
    ```
-   *(No Windows PowerShell/CMD, utilize `.\mvnw.cmd spring-boot:run`)*
+   *(No Windows PowerShell/CMD, utilize `.\mvnw.cmd spring-boot:run`; para rodar os testes do backend, execute `./mvnw test` ou `.\mvnw.cmd test`)*
    - A API estará disponível em `http://localhost:8080`.
    - Documentação Swagger UI: `http://localhost:8080/swagger-ui.html`.
 
@@ -205,6 +214,7 @@ docker compose down
 4. **Scripts úteis do Frontend:**
    ```bash
    npm run lint    # Executa o linter Oxlint
+   npm test        # Executa os testes automatizados (Vitest + React Testing Library)
    npm run build   # Gera o bundle de produção em frontend/dist
    ```
 
@@ -226,6 +236,8 @@ As variáveis abaixo são configuradas no `.env` (utilizado pelo `docker-compose
 ---
 
 ## Endpoints da API
+
+> **Fonte única de verdade dos contratos:** a tabela abaixo resume as rotas disponíveis. Para payloads completos, validações, exemplos, status (`201 Created` com header `Location` nos `POST`) e formato de erros (`ErrorResponseDTO`), consulte o **Swagger UI** (`/swagger-ui.html`) ou a especificação **OpenAPI 3** (`/v3/api-docs`) gerada diretamente das anotações do código.
 
 ### Autenticação (`/auth`)
 
@@ -264,7 +276,7 @@ As variáveis abaixo são configuradas no `.env` (utilizado pelo `docker-compose
 
 - **Cookies `HttpOnly` + `SameSite=Lax`:** O token JWT (`organizeme_token`) é emitido em cookie `HttpOnly` pelo backend e enviado automaticamente pelo navegador via `credentials: 'include'`, evitando exposição do token ao `localStorage` contra ataques XSS. A flag `Secure` é ativada automaticamente sob HTTPS ou quando `X-Forwarded-Proto: https` está presente.
 - **Autenticação Stateless:** A `SecurityFilterChain` do Spring Security opera com `SessionCreationPolicy.STATELESS`, validando cada requisição pelo `JwtAuthFilter`.
-- **Validação de Entrada & Contratos:** DTOs (`*RequestDTO` e `*ResponseDTO`) utilizam Jakarta Bean Validation (`@Valid`, `@NotBlank`, `@Email`, `@Size`, etc.) com tratamento global de exceções em `GlobalExceptionHandler` retornando `ErrorResponseDTO`.
+- **Validação de Entrada & Contratos:** DTOs (`*RequestDTO` e `*ResponseDTO`) utilizam Jakarta Bean Validation (`@Valid`, `@NotBlank`, `@Email`, `@Size`, etc.) com tratamento global de exceções em `GlobalExceptionHandler` e nos filtros de segurança (`RestAuthenticationEntryPoint` para `401` e `RestAccessDeniedHandler` para `403`), sempre retornando `ErrorResponseDTO`.
 - **Headers de Segurança no Nginx:** O arquivo `frontend/nginx.conf` define `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` e `Content-Security-Policy` (CSP).
 
 ---

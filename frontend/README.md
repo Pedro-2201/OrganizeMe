@@ -18,7 +18,7 @@ Interface web do **OrganizeMe** construída com **React 19** e **Vite 8**, servi
 
 ## Como Executar Localmente
 
-**Pré-requisitos:** Node.js 20+ e o backend rodando em `http://localhost:8080`.
+**Pré-requisitos:** Node.js 20.19+ ou 22.12+ (exigido pelo Vite 8) e o backend rodando em `http://localhost:8080`.
 
 ```bash
 # Instalar dependências
