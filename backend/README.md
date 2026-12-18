@@ -14,6 +14,7 @@ API RESTful do **OrganizeMe** construída com **Java 21**, **Spring Boot 3.4.3**
 - **Jakarta Bean Validation** (`spring-boot-starter-validation`)
 - **Springdoc OpenAPI 2.8.5** (Swagger UI e especificação OpenAPI 3)
 - **Lombok** + **Spring Boot DevTools**
+- **JUnit 5, Mockito e AssertJ** (`spring-boot-starter-test`) para testes unitários e de contexto
 
 ---
 
