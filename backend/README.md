@@ -41,8 +41,8 @@ cd backend
 # Executar os testes automatizados (suíte completa; requer PostgreSQL ativo)
 ./mvnw test
 
-# Executar apenas os testes unitários dos services (sem depender do PostgreSQL)
-./mvnw test -Dtest="*ServiceTest"
+# Executar apenas os testes unitários (sem depender do PostgreSQL)
+./mvnw test -Dtest="*ServiceTest,GlobalExceptionHandlerTest"
 
 # Gerar o pacote .jar em target/
 ./mvnw clean package
@@ -58,8 +58,8 @@ cd backend
 # Executar os testes automatizados (suíte completa; requer PostgreSQL ativo)
 .\mvnw.cmd test
 
-# Executar apenas os testes unitários dos services (sem depender do PostgreSQL)
-.\mvnw.cmd test "-Dtest=*ServiceTest"
+# Executar apenas os testes unitários (sem depender do PostgreSQL)
+.\mvnw.cmd test "-Dtest=*ServiceTest,GlobalExceptionHandlerTest"
 
 # Gerar o pacote .jar em target/
 .\mvnw.cmd clean package
@@ -141,6 +141,8 @@ backend/
 │   └── application.properties
 ├── src/test/java/com/pedro_2201/organizeme_api/
 │   ├── OrganizemeApiApplicationTests.java
+│   ├── common/
+│   │   └── exception/       # GlobalExceptionHandlerTest
 │   ├── auth/
 │   │   └── service/         # AuthServiceTest, JwtServiceTest
 │   ├── goal/
