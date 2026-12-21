@@ -79,7 +79,8 @@ As configurações padrão estão em [application.properties](src/main/resources
 | `SPRING_DATASOURCE_USERNAME` | `spring.datasource.username` | `postgres` | Usuário do banco |
 | `SPRING_DATASOURCE_PASSWORD` | `spring.datasource.password` | `123` | **Substituir em produção** |
 | `JWT_SECRET` | `jwt.secret` | Chave padrão de desenvolvimento | **Substituir em produção** (mín. 256 bits) |
-| `JWT_EXPIRATION` | `jwt.expiration` | `86400000` (24 horas) | Tempo de expiração em milissegundos |
+| `JWT_EXPIRATION` | `jwt.expiration` | `900000` (15 minutos) | Tempo de expiração do Access Token em milissegundos |
+| `JWT_REFRESH_EXPIRATION` | `jwt.refresh-expiration` | `604800000` (7 dias) | Tempo de expiração do Refresh Token em milissegundos |
 
 Outras definições atuais em `application.properties`:
 - `server.port=8080`
@@ -116,15 +117,15 @@ backend/
 │   ├── OrganizemeApiApplication.java
 │   ├── common/
 │   │   ├── config/          # OpenApiConfig (metadados da API e esquemas JWT/Cookie no Swagger)
-│   │   └── exception/       # GlobalExceptionHandler, ErrorResponseDTO e exceções de domínio (NotFound, EmailAlreadyExists)
+│   │   └── exception/       # GlobalExceptionHandler, ErrorResponseDTO e exceções de domínio (NotFound, EmailAlreadyExists, InvalidRefreshToken)
 │   ├── auth/
 │   │   ├── config/          # ApplicationConfig, SecurityConfig, RestAuthenticationEntryPoint, RestAccessDeniedHandler
-│   │   ├── controller/      # AuthController (/auth/register, /login, /logout, /me)
+│   │   ├── controller/      # AuthController (/auth/register, /login, /refresh, /logout, /me)
 │   │   ├── dto/             # AuthResponseDTO, LoginRequestDTO, RegisterRequestDTO
 │   │   ├── filter/          # JwtAuthFilter (lê cookie HttpOnly ou header Bearer)
-│   │   ├── model/           # User (implementa UserDetails)
-│   │   ├── repository/      # UserRepository
-│   │   └── service/         # AuthService, JwtService
+│   │   ├── model/           # User (implementa UserDetails), RefreshToken (hash SHA-256 + familyId)
+│   │   ├── repository/      # UserRepository, RefreshTokenRepository
+│   │   └── service/         # AuthService, JwtService, RefreshTokenService
 │   ├── goal/
 │   │   ├── controller/      # GoalController (/goals)
 │   │   ├── dto/             # GoalRequestDTO, GoalResponseDTO
@@ -144,7 +145,7 @@ backend/
 │   ├── common/
 │   │   └── exception/       # GlobalExceptionHandlerTest
 │   ├── auth/
-│   │   └── service/         # AuthServiceTest, JwtServiceTest
+│   │   └── service/         # AuthServiceTest, JwtServiceTest, RefreshTokenServiceTest
 │   ├── goal/
 │   │   └── service/         # GoalServiceTest
 │   └── task/
@@ -158,7 +159,9 @@ backend/
 
 ## Convenções e Segurança
 
-- **Autenticação Stateless via Cookie `HttpOnly`:** os endpoints `/auth/login` e `/auth/register` emitem o cookie `organizeme_token` (`HttpOnly`, `SameSite=Lax`, com flag `Secure` ativada automaticamente sob HTTPS ou `X-Forwarded-Proto: https`). O `JwtAuthFilter` aceita o token tanto pelo cookie quanto pelo header `Authorization: Bearer <token>`.
+- **Autenticação com Access Token Curto + Refresh Token (`HttpOnly`):** os endpoints `/auth/login` e `/auth/register` emitem dois cookies (`HttpOnly`, `SameSite=Lax`, com flag `Secure` ativada automaticamente sob HTTPS ou `X-Forwarded-Proto: https`):
+  - `organizeme_token` (`Path=/`, padrão **15 min**) — Access Token JWT aceito pelo `JwtAuthFilter` (cookie ou `Authorization: Bearer <token>`).
+  - `organizeme_refresh_token` (`Path=/auth`, padrão **7 dias**) — Refresh Token opaco persistido no PostgreSQL apenas como **hash SHA-256** (`refresh_tokens`). A cada `POST /auth/refresh`, o token é rotacionado; o reuso de um token já revogado invalida toda a família (`family_id`). No `POST /auth/logout`, a família é revogada no banco e ambos os cookies são limpos.
 - **Isolamento por Usuário:** todas as consultas e mutações de `Goals` e `Tasks` filtram pelo `@AuthenticationPrincipal User` autenticado (`findByUser`, `findByIdAndUser`), impedindo acesso a registros de outros usuários e validando a titularidade da meta vinculada à tarefa.
 - **Contratos com DTOs:** entradas e saídas usam Java Records (`*RequestDTO` e `*ResponseDTO`) com Jakarta Bean Validation (`@Valid`) e tratamento centralizado de exceções em `@RestControllerAdvice`.
 
