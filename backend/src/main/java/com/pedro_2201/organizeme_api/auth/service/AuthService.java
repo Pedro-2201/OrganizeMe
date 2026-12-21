@@ -6,6 +6,7 @@ import com.pedro_2201.organizeme_api.auth.dto.RegisterRequestDTO;
 import com.pedro_2201.organizeme_api.auth.model.User;
 import com.pedro_2201.organizeme_api.auth.repository.UserRepository;
 import com.pedro_2201.organizeme_api.common.exception.EmailAlreadyExistsException;
+import com.pedro_2201.organizeme_api.common.exception.InvalidRefreshTokenException;
 import com.pedro_2201.organizeme_api.common.exception.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -21,11 +22,18 @@ public class AuthService {
     private final UserRepository userRepository; // Injeta o repositório para operações de acesso a dados de usuários
     private final PasswordEncoder passwordEncoder; // Injeta o codificador BCrypt para hashear senhas
     private final JwtService jwtService; // Injeta o serviço responsável pela geração e validação de tokens JWT
+    private final RefreshTokenService refreshTokenService; // Injeta o serviço responsável por criação, rotação e revogação de refresh tokens
     private final AuthenticationManager authenticationManager; // Injeta o gerenciador do Spring Security para autenticar credenciais
 
-    // Registra um novo usuário no sistema e retorna o token JWT gerado
+    /**
+     * Resultado interno de autenticação contendo o DTO público (Access Token + dados do usuário)
+     * e o Refresh Token opaco a ser gravado em cookie HttpOnly.
+     */
+    public record AuthSession(AuthResponseDTO authResponse, String refreshToken) {}
+
+    // Registra um novo usuário no sistema e retorna o Access Token + Refresh Token
     @Transactional
-    public AuthResponseDTO register(RegisterRequestDTO request) {
+    public AuthSession register(RegisterRequestDTO request) {
         // Valida se o email já está cadastrado no sistema
         if (userRepository.findByEmail(request.email()).isPresent()) {
             throw new EmailAlreadyExistsException();
@@ -40,13 +48,14 @@ public class AuthService {
 
         userRepository.save(user); // Salva o novo usuário no banco de dados
 
-        String token = jwtService.generateToken(user); // Gera o token JWT para o usuário recém-criado
-        return new AuthResponseDTO(token, user.getName(), user.getEmail());
+        String accessToken = jwtService.generateToken(user);
+        String refreshToken = refreshTokenService.createToken(user);
+        return new AuthSession(new AuthResponseDTO(accessToken, user.getName(), user.getEmail()), refreshToken);
     }
 
-    // Autentica o usuário pelas credenciais e retorna o token JWT
-    @Transactional(readOnly = true)
-    public AuthResponseDTO login(LoginRequestDTO request) {
+    // Autentica o usuário pelas credenciais e retorna o Access Token + Refresh Token
+    @Transactional
+    public AuthSession login(LoginRequestDTO request) {
         // Aciona o AuthenticationManager para validar o email e a senha informados
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.email(), request.password())
@@ -56,8 +65,23 @@ public class AuthService {
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(UserNotFoundException::new);
 
-        String token = jwtService.generateToken(user); // Gera o token JWT para o usuário autenticado
-        return new AuthResponseDTO(token, user.getName(), user.getEmail());
+        String accessToken = jwtService.generateToken(user);
+        String refreshToken = refreshTokenService.createToken(user);
+        return new AuthSession(new AuthResponseDTO(accessToken, user.getName(), user.getEmail()), refreshToken);
+    }
+
+    // Rotaciona o Refresh Token e emite um novo par Access Token + Refresh Token
+    @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
+    public AuthSession refresh(String rawRefreshToken) {
+        RefreshTokenService.RotationResult result = refreshTokenService.rotateToken(rawRefreshToken);
+        User user = result.user();
+        String accessToken = jwtService.generateToken(user);
+        return new AuthSession(new AuthResponseDTO(accessToken, user.getName(), user.getEmail()), result.refreshToken());
+    }
+
+    // Revoga a família do Refresh Token no banco ao encerrar a sessão
+    @Transactional
+    public void logout(String rawRefreshToken) {
+        refreshTokenService.revokeToken(rawRefreshToken);
     }
 }
-
