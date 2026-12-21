@@ -213,6 +213,22 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("Deve retornar 401 para InvalidRefreshTokenException")
+    void shouldHandleInvalidRefreshToken() {
+        request.setRequestURI("/auth/refresh");
+        ResponseEntity<ErrorResponseDTO> response = handler.handleInvalidRefreshToken(
+                new InvalidRefreshTokenException("Sessão revogada por segurança. Faça login novamente."),
+                request
+        );
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().status()).isEqualTo(401);
+        assertThat(response.getBody().message()).isEqualTo("Sessão revogada por segurança. Faça login novamente.");
+        assertThat(response.getBody().path()).isEqualTo("/auth/refresh");
+    }
+
+    @Test
     @DisplayName("Deve retornar 400 com mensagem do campo quando houver apenas 1 erro de validação")
     void shouldHandleValidationWithSingleFieldError() {
         BindingResult bindingResult = new BeanPropertyBindingResult(new Object(), "taskRequest");
