@@ -79,7 +79,8 @@ frontend/
 │   │   ├── LoginPage.test.jsx   # Testes RTL de autenticação e validação de login
 │   │   └── RegisterPage.jsx     # Tela de cadastro com medidor de força de senha
 │   ├── services/
-│   │   └── api.js               # Cliente HTTP centralizado (apiFetch + ApiError + handler 401/403)
+│   │   ├── api.js               # Cliente HTTP centralizado (apiFetch + refresh single-flight + ApiError + handler 401/403)
+│   │   └── api.test.js          # Testes unitários de renovação automática e deduplicação no apiFetch
 │   ├── test/
 │   │   └── setup.js             # Configuração global (@testing-library/jest-dom + polyfills jsdom)
 │   ├── App.jsx                  # Composição da aplicação, estado de dados e roteamento por hash
@@ -95,7 +96,7 @@ frontend/
 
 ## Convenções e Padrões Adotados
 
-- **Comunicação com a API (`apiFetch`)**: todas as requisições passam por `src/services/api.js` com `credentials: 'include'` (cookie `HttpOnly`, sem armazenamento de JWT no `localStorage`) e tratamento centralizado de sessão expirada (`401`/`403`).
+- **Comunicação com a API (`apiFetch`)**: todas as requisições passam por `src/services/api.js` com `credentials: 'include'` (cookies `HttpOnly`, sem armazenamento de JWT no `localStorage`). Ao receber `401`, o cliente dispara automaticamente `POST /auth/refresh` com deduplicação concorrente (`single-flight`) e repete a requisição original; se a renovação falhar, aciona o tratamento centralizado de sessão expirada (`401`/`403`).
 - **Exibição de Erros Unificada**:
   - **Formulários, modais e falhas de carregamento:** erros de validação (`fieldErrors`) são exibidos diretamente abaixo de cada campo (`FieldError` + `aria-invalid`/`aria-describedby` + foco automático no primeiro campo inválido), enquanto erros gerais ou de carregamento usam `InlineAlert` (com botão *Tentar novamente* para falhas de carregamento).
   - **Mutações rápidas fora de modais (concluir/excluir):** notificadas exclusivamente via `Toast` montado uma única vez na raiz (`App.jsx`).

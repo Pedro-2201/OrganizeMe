@@ -24,6 +24,9 @@ describe('App — Fluxos integrados de Login, Tasks e Goals', () => {
       if (url === '/auth/me' && method === 'GET') {
         return jsonResponse({ message: 'Não autenticado' }, 401)
       }
+      if (url === '/auth/refresh' && method === 'POST') {
+        return jsonResponse({ message: 'Refresh inválido' }, 401)
+      }
       if (url === '/auth/login' && method === 'POST') {
         return jsonResponse({ name: 'Maria Silva', email: 'maria@email.com' }, 200)
       }
@@ -238,5 +241,39 @@ describe('App — Fluxos integrados de Login, Tasks e Goals', () => {
       '/goals/202',
       expect.objectContaining({ method: 'DELETE', credentials: 'include' })
     )
+  })
+
+  it('restaura sessão automaticamente via /auth/refresh quando /auth/me retorna 401', async () => {
+    let meCalls = 0
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
+      const url = String(input)
+      const method = init.method || 'GET'
+
+      if (url === '/auth/me' && method === 'GET') {
+        meCalls += 1
+        return meCalls === 1
+          ? jsonResponse({ message: 'Access token expirado' }, 401)
+          : jsonResponse({ name: 'Maria Silva', email: 'maria@email.com' }, 200)
+      }
+      if (url === '/auth/refresh' && method === 'POST') {
+        return jsonResponse({ token: 'new-access', name: 'Maria Silva', email: 'maria@email.com' }, 200)
+      }
+      if (url === '/tasks' && method === 'GET') {
+        return jsonResponse([])
+      }
+      if (url === '/goals' && method === 'GET') {
+        return jsonResponse([])
+      }
+      throw new Error(`Chamada inesperada: ${method} ${url}`)
+    })
+
+    render(<App />)
+
+    expect(await screen.findByText('Maria Silva')).toBeInTheDocument()
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/auth/refresh',
+      expect.objectContaining({ method: 'POST', credentials: 'include' })
+    )
+    expect(meCalls).toBe(2)
   })
 })
