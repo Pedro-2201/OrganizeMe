@@ -17,14 +17,14 @@ export function AuthProvider({ children, onSessionExpired, onNavigate }) {
     if (isLoggingOutRef.current) return
     isLoggingOutRef.current = true
     try {
-      await fetch('/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {})
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {})
     } finally {
       setUser(null)
       if (notifyReason && onSessionExpired) {
         onSessionExpired(notifyReason)
       }
       if (onNavigate) {
-        onNavigate('login')
+        onNavigate('/login')
       }
       isLoggingOutRef.current = false
     }
@@ -43,7 +43,7 @@ export function AuthProvider({ children, onSessionExpired, onNavigate }) {
     let active = true
     async function verifySession() {
       try {
-        const userData = await apiFetch('/auth/me', { skipAuthRedirect: true })
+        const userData = await apiFetch('/api/auth/me', { skipAuthRedirect: true })
         if (active && userData) {
           setUser(userData)
         }
@@ -64,7 +64,7 @@ export function AuthProvider({ children, onSessionExpired, onNavigate }) {
   }, [])
 
   const login = useCallback(async (credentials) => {
-    const data = await apiFetch('/auth/login', {
+    const data = await apiFetch('/api/auth/login', {
       method: 'POST',
       skipAuthRedirect: true,
       defaultErrorMessage: 'Email ou senha incorretos.',
@@ -79,7 +79,7 @@ export function AuthProvider({ children, onSessionExpired, onNavigate }) {
   }, [])
 
   const register = useCallback(async (userInfo) => {
-    const data = await apiFetch('/auth/register', {
+    const data = await apiFetch('/api/auth/register', {
       method: 'POST',
       skipAuthRedirect: true,
       defaultErrorMessage: 'Não foi possível criar a conta. Tente novamente.',

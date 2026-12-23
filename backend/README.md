@@ -120,20 +120,20 @@ backend/
 │   │   └── exception/       # GlobalExceptionHandler, ErrorResponseDTO e exceções de domínio (NotFound, EmailAlreadyExists, InvalidRefreshToken)
 │   ├── auth/
 │   │   ├── config/          # ApplicationConfig, SecurityConfig, RestAuthenticationEntryPoint, RestAccessDeniedHandler
-│   │   ├── controller/      # AuthController (/auth/register, /login, /refresh, /logout, /me)
+│   │   ├── controller/      # AuthController (/api/auth/register, /login, /refresh, /logout, /me)
 │   │   ├── dto/             # AuthResponseDTO, LoginRequestDTO, RegisterRequestDTO
 │   │   ├── filter/          # JwtAuthFilter (lê cookie HttpOnly ou header Bearer)
 │   │   ├── model/           # User (implementa UserDetails), RefreshToken (hash SHA-256 + familyId)
 │   │   ├── repository/      # UserRepository, RefreshTokenRepository
 │   │   └── service/         # AuthService, JwtService, RefreshTokenService
 │   ├── goal/
-│   │   ├── controller/      # GoalController (/goals)
+│   │   ├── controller/      # GoalController (/api/goals)
 │   │   ├── dto/             # GoalRequestDTO, GoalResponseDTO
 │   │   ├── model/           # Goal
 │   │   ├── repository/      # GoalRepository
 │   │   └── service/         # GoalService
 │   └── task/
-│       ├── controller/      # TaskController (/tasks)
+│       ├── controller/      # TaskController (/api/tasks)
 │       ├── dto/             # TaskRequestDTO, TaskResponseDTO
 │       ├── model/           # Task, Enum Priority (LOW, MEDIUM, HIGH)
 │       ├── repository/      # TaskRepository
@@ -159,9 +159,9 @@ backend/
 
 ## Convenções e Segurança
 
-- **Autenticação com Access Token Curto + Refresh Token (`HttpOnly`):** os endpoints `/auth/login` e `/auth/register` emitem dois cookies (`HttpOnly`, `SameSite=Lax`, com flag `Secure` ativada automaticamente sob HTTPS ou `X-Forwarded-Proto: https`):
+- **Autenticação com Access Token Curto + Refresh Token (`HttpOnly`):** os endpoints `/api/auth/login` e `/api/auth/register` emitem dois cookies (`HttpOnly`, `SameSite=Lax`, com flag `Secure` ativada automaticamente sob HTTPS ou `X-Forwarded-Proto: https`):
   - `organizeme_token` (`Path=/`, padrão **15 min**) — Access Token JWT aceito pelo `JwtAuthFilter` (cookie ou `Authorization: Bearer <token>`).
-  - `organizeme_refresh_token` (`Path=/auth`, padrão **7 dias**) — Refresh Token opaco persistido no PostgreSQL apenas como **hash SHA-256** (`refresh_tokens`). A cada `POST /auth/refresh`, o token é rotacionado; o reuso de um token já revogado invalida toda a família (`family_id`). No `POST /auth/logout`, a família é revogada no banco e ambos os cookies são limpos.
+  - `organizeme_refresh_token` (`Path=/api/auth`, padrão **7 dias**) — Refresh Token opaco persistido no PostgreSQL apenas como **hash SHA-256** (`refresh_tokens`). A cada `POST /api/auth/refresh`, o token é rotacionado; o reuso de um token já revogado invalida toda a família (`family_id`). No `POST /api/auth/logout`, a família é revogada no banco e ambos os cookies são limpos.
 - **Isolamento por Usuário:** todas as consultas e mutações de `Goals` e `Tasks` filtram pelo `@AuthenticationPrincipal User` autenticado (`findByUser`, `findByIdAndUser`), impedindo acesso a registros de outros usuários e validando a titularidade da meta vinculada à tarefa.
 - **Contratos com DTOs:** entradas e saídas usam Java Records (`*RequestDTO` e `*ResponseDTO`) com Jakarta Bean Validation (`@Valid`) e tratamento centralizado de exceções em `@RestControllerAdvice`.
 

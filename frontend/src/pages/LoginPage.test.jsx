@@ -1,13 +1,25 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../services/api'
 import LoginPage from './LoginPage'
 
+function renderLoginPage(props = {}) {
+  return render(
+    <MemoryRouter initialEntries={['/login']}>
+      <Routes>
+        <Route path="/login" element={<LoginPage onLogin={vi.fn()} {...props} />} />
+        <Route path="/register" element={<div>Página de Cadastro</div>} />
+      </Routes>
+    </MemoryRouter>
+  )
+}
+
 describe('LoginPage', () => {
   it('alterna a visibilidade da senha ao clicar no botão de exibir/ocultar', async () => {
     const user = userEvent.setup()
-    render(<LoginPage onLogin={vi.fn()} onNavigate={vi.fn()} />)
+    renderLoginPage()
 
     const passwordInput = screen.getByLabelText('Senha')
     expect(passwordInput).toHaveAttribute('type', 'password')
@@ -21,7 +33,7 @@ describe('LoginPage', () => {
 
   it('exibe erros locais por campo e não chama onLogin ao submeter formulário vazio', () => {
     const onLogin = vi.fn()
-    const { container } = render(<LoginPage onLogin={onLogin} onNavigate={vi.fn()} />)
+    const { container } = renderLoginPage({ onLogin })
 
     const form = container.querySelector('form')
     fireEvent.submit(form)
@@ -36,7 +48,7 @@ describe('LoginPage', () => {
   it('envia credenciais normalizadas (trim no e-mail) e rememberMe ao submeter', async () => {
     const user = userEvent.setup()
     const onLogin = vi.fn().mockResolvedValue({ name: 'Maria Silva', email: 'maria@email.com' })
-    render(<LoginPage onLogin={onLogin} onNavigate={vi.fn()} />)
+    renderLoginPage({ onLogin })
 
     await user.type(screen.getByLabelText('Email'), '  maria@email.com  ')
     await user.type(screen.getByLabelText('Senha'), 'Senha@123')
@@ -58,7 +70,7 @@ describe('LoginPage', () => {
         fieldErrors: { email: 'Email inválido' },
       })
     )
-    render(<LoginPage onLogin={onLogin} onNavigate={vi.fn()} />)
+    renderLoginPage({ onLogin })
 
     await user.type(screen.getByLabelText('Email'), 'invalido')
     await user.type(screen.getByLabelText('Senha'), 'Senha@123')
@@ -75,7 +87,7 @@ describe('LoginPage', () => {
   it('exibe alerta geral (InlineAlert) quando onLogin falha com erro genérico', async () => {
     const user = userEvent.setup()
     const onLogin = vi.fn().mockRejectedValue(new ApiError('Email ou senha incorretos.', 401))
-    render(<LoginPage onLogin={onLogin} onNavigate={vi.fn()} />)
+    renderLoginPage({ onLogin })
 
     await user.type(screen.getByLabelText('Email'), 'maria@email.com')
     await user.type(screen.getByLabelText('Senha'), 'Errada123')
@@ -85,13 +97,14 @@ describe('LoginPage', () => {
     expect(alert).toHaveTextContent('Email ou senha incorretos.')
   })
 
-  it('navega para o cadastro ao clicar no link "Cadastre-se gratuitamente"', async () => {
+  it('navega para /register ao clicar no link "Cadastre-se gratuitamente"', async () => {
     const user = userEvent.setup()
-    const onNavigate = vi.fn()
-    render(<LoginPage onLogin={vi.fn()} onNavigate={onNavigate} />)
+    renderLoginPage()
 
-    await user.click(screen.getByRole('link', { name: 'Cadastre-se gratuitamente' }))
+    const link = screen.getByRole('link', { name: 'Cadastre-se gratuitamente' })
+    expect(link).toHaveAttribute('href', '/register')
 
-    expect(onNavigate).toHaveBeenCalledWith('register')
+    await user.click(link)
+    expect(screen.getByText('Página de Cadastro')).toBeInTheDocument()
   })
 })

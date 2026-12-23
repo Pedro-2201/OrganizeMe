@@ -6,9 +6,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/tasks': 'http://localhost:8080',
-      '/goals': 'http://localhost:8080',
-      '/auth': 'http://localhost:8080',
+      '/api': 'http://localhost:8080',
     },
   },
   test: {

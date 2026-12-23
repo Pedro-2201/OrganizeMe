@@ -22,7 +22,7 @@ import java.util.List;
 
 @Tag(name = "Metas", description = "Gerenciamento de metas pessoais (Goals) do usuário autenticado") // Agrupamento no Swagger UI
 @RestController
-@RequestMapping("/goals")
+@RequestMapping("/api/goals")
 @RequiredArgsConstructor // Gera construtor com o campo 'final' para injeção de dependências
 public class GoalController {
 
@@ -33,7 +33,7 @@ public class GoalController {
             @ApiResponse(responseCode = "200", description = "Lista de metas retornada com sucesso"),
             @ApiResponse(responseCode = "401", description = "Não autenticado ou token inválido/expirado", content = @Content)
     })
-    @GetMapping // Define o endpoint GET /goals - lista as metas do usuário autenticado
+    @GetMapping // Define o endpoint GET /api/goals - lista as metas do usuário autenticado
     public ResponseEntity<List<GoalResponseDTO>> findAll(@AuthenticationPrincipal User user) {
         return ResponseEntity.ok(goalService.getAllGoals(user));
     }
@@ -44,7 +44,7 @@ public class GoalController {
             @ApiResponse(responseCode = "401", description = "Não autenticado ou token inválido/expirado", content = @Content),
             @ApiResponse(responseCode = "404", description = "Meta não encontrada ou pertencente a outro usuário", content = @Content)
     })
-    @GetMapping("/{id}") // Define o endpoint GET /goals/{id} - busca uma meta por ID do usuário autenticado
+    @GetMapping("/{id}") // Define o endpoint GET /api/goals/{id} - busca uma meta por ID do usuário autenticado
     public ResponseEntity<GoalResponseDTO> findById(
             @Parameter(description = "ID da meta", example = "1") @PathVariable Long id,
             @AuthenticationPrincipal User user
@@ -58,7 +58,7 @@ public class GoalController {
             @ApiResponse(responseCode = "400", description = "Dados inválidos na requisição", content = @Content),
             @ApiResponse(responseCode = "401", description = "Não autenticado ou token inválido/expirado", content = @Content)
     })
-    @PostMapping // Define o endpoint POST /goals - cria uma nova meta para o usuário autenticado
+    @PostMapping // Define o endpoint POST /api/goals - cria uma nova meta para o usuário autenticado
     public ResponseEntity<GoalResponseDTO> create(
             @Valid @RequestBody GoalRequestDTO request,
             @AuthenticationPrincipal User user
@@ -78,7 +78,7 @@ public class GoalController {
             @ApiResponse(responseCode = "401", description = "Não autenticado ou token inválido/expirado", content = @Content),
             @ApiResponse(responseCode = "404", description = "Meta não encontrada ou pertencente a outro usuário", content = @Content)
     })
-    @PutMapping("/{id}") // Define o endpoint PUT /goals/{id} - atualiza uma meta existente do usuário autenticado
+    @PutMapping("/{id}") // Define o endpoint PUT /api/goals/{id} - atualiza uma meta existente do usuário autenticado
     public ResponseEntity<GoalResponseDTO> update(
             @Parameter(description = "ID da meta", example = "1") @PathVariable Long id,
             @Valid @RequestBody GoalRequestDTO request,
@@ -93,7 +93,7 @@ public class GoalController {
             @ApiResponse(responseCode = "401", description = "Não autenticado ou token inválido/expirado", content = @Content),
             @ApiResponse(responseCode = "404", description = "Meta não encontrada ou pertencente a outro usuário", content = @Content)
     })
-    @PatchMapping("/{id}/toggle") // Define o endpoint PATCH /goals/{id}/toggle - alterna conclusão da meta
+    @PatchMapping("/{id}/toggle") // Define o endpoint PATCH /api/goals/{id}/toggle - alterna conclusão da meta
     public ResponseEntity<GoalResponseDTO> toggleCompleted(
             @Parameter(description = "ID da meta", example = "1") @PathVariable Long id,
             @AuthenticationPrincipal User user
@@ -107,7 +107,7 @@ public class GoalController {
             @ApiResponse(responseCode = "401", description = "Não autenticado ou token inválido/expirado", content = @Content),
             @ApiResponse(responseCode = "404", description = "Meta não encontrada ou pertencente a outro usuário", content = @Content)
     })
-    @DeleteMapping("/{id}") // Define o endpoint DELETE /goals/{id} - exclui meta do usuário autenticado
+    @DeleteMapping("/{id}") // Define o endpoint DELETE /api/goals/{id} - exclui meta do usuário autenticado
     public ResponseEntity<Void> delete(
             @Parameter(description = "ID da meta", example = "1") @PathVariable Long id,
             @AuthenticationPrincipal User user

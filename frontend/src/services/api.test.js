@@ -13,51 +13,51 @@ function jsonResponse(body, status = 200) {
 }
 
 describe('apiFetch — renovação automática com Refresh Token (single-flight)', () => {
-  it('renova o access token via /auth/refresh ao receber 401 e repete a requisição original', async () => {
+  it('renova o access token via /api/auth/refresh ao receber 401 e repete a requisição original', async () => {
     let tasksCalls = 0
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init = {}) => {
-      if (url === '/tasks') {
+      if (url === '/api/tasks') {
         tasksCalls += 1
         return tasksCalls === 1
           ? jsonResponse({ message: 'Expirado' }, 401)
           : jsonResponse([{ id: 1, title: 'Task restaurada' }], 200)
       }
-      if (url === '/auth/refresh' && init.method === 'POST') {
+      if (url === '/api/auth/refresh' && init.method === 'POST') {
         return jsonResponse({ token: 'new-access', name: 'Maria', email: 'maria@email.com' }, 200)
       }
       throw new Error(`Chamada inesperada: ${url}`)
     })
 
-    const data = await apiFetch('/tasks')
+    const data = await apiFetch('/api/tasks')
 
     expect(data).toEqual([{ id: 1, title: 'Task restaurada' }])
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/auth/refresh',
+      '/api/auth/refresh',
       expect.objectContaining({ method: 'POST', credentials: 'include' })
     )
     expect(tasksCalls).toBe(2)
   })
 
-  it('deduplica chamadas simultâneas disparando apenas um /auth/refresh', async () => {
+  it('deduplica chamadas simultâneas disparando apenas um /api/auth/refresh', async () => {
     let refreshCalls = 0
     let tasksCalls = 0
     let goalsCalls = 0
     let resolveRefresh
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
-      if (url === '/tasks') {
+      if (url === '/api/tasks') {
         tasksCalls += 1
         return tasksCalls === 1
           ? jsonResponse({ message: 'Expirado' }, 401)
           : jsonResponse([{ id: 1, title: 'Task' }], 200)
       }
-      if (url === '/goals') {
+      if (url === '/api/goals') {
         goalsCalls += 1
         return goalsCalls === 1
           ? jsonResponse({ message: 'Expirado' }, 401)
           : jsonResponse([{ id: 10, title: 'Goal' }], 200)
       }
-      if (url === '/auth/refresh') {
+      if (url === '/api/auth/refresh') {
         refreshCalls += 1
         return new Promise((resolve) => {
           resolveRefresh = () => resolve(jsonResponse({ token: 'new-access' }, 200))
@@ -66,7 +66,7 @@ describe('apiFetch — renovação automática com Refresh Token (single-flight)
       throw new Error(`Chamada inesperada: ${url}`)
     })
 
-    const pendingRequests = Promise.all([apiFetch('/tasks'), apiFetch('/goals')])
+    const pendingRequests = Promise.all([apiFetch('/api/tasks'), apiFetch('/api/goals')])
     await vi.waitFor(() => expect(refreshCalls).toBe(1))
     resolveRefresh()
 
@@ -81,12 +81,12 @@ describe('apiFetch — renovação automática com Refresh Token (single-flight)
     setUnauthorizedHandler(unauthorizedHandler)
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
-      if (url === '/tasks') return jsonResponse({ message: 'Não autenticado' }, 401)
-      if (url === '/auth/refresh') return jsonResponse({ message: 'Refresh expirado' }, 401)
+      if (url === '/api/tasks') return jsonResponse({ message: 'Não autenticado' }, 401)
+      if (url === '/api/auth/refresh') return jsonResponse({ message: 'Refresh expirado' }, 401)
       throw new Error(`Chamada inesperada: ${url}`)
     })
 
-    await expect(apiFetch('/tasks')).rejects.toMatchObject({
+    await expect(apiFetch('/api/tasks')).rejects.toMatchObject({
       name: 'ApiError',
       status: 401,
       isAuthError: true,
@@ -95,13 +95,13 @@ describe('apiFetch — renovação automática com Refresh Token (single-flight)
     setUnauthorizedHandler(null)
   })
 
-  it('não tenta chamar /auth/refresh em endpoints de autenticação como /auth/login', async () => {
+  it('não tenta chamar /api/auth/refresh em endpoints de autenticação como /api/auth/login', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(jsonResponse({ message: 'Email ou senha incorretos.' }, 401))
 
     await expect(
-      apiFetch('/auth/login', { method: 'POST', skipAuthRedirect: true })
+      apiFetch('/api/auth/login', { method: 'POST', skipAuthRedirect: true })
     ).rejects.toMatchObject({
       status: 401,
       message: 'Email ou senha incorretos.',

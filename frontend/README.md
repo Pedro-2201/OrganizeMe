@@ -8,7 +8,7 @@ Interface web do **OrganizeMe** construída com **React 19** e **Vite 8**, servi
 
 ## Stack
 
-- **React 19** + **Vite 8**
+- **React 19** + **Vite 8** + **React Router (`react-router-dom`)**
 - **CSS3** com tokens semânticos e tema claro/escuro nativo (`color-scheme` + `light-dark()`)
 - **Oxlint** para análise estática
 - **Vitest + React Testing Library** (`jsdom` + `@testing-library/user-event`) para testes automatizados
@@ -43,7 +43,7 @@ npm run build
 npm run preview
 ```
 
-Em desenvolvimento, o [vite.config.js](vite.config.js) redireciona automaticamente `/auth`, `/tasks` e `/goals` para `http://localhost:8080`, evitando problemas de CORS e permitindo o envio do cookie `HttpOnly` no mesmo host.
+Em desenvolvimento, o [vite.config.js](vite.config.js) redireciona automaticamente `/api` para `http://localhost:8080`, evitando problemas de CORS, colisão com rotas da SPA (`/tasks`, `/goals`) e permitindo o envio dos cookies `HttpOnly` no mesmo host.
 
 ---
 
@@ -78,6 +78,9 @@ frontend/
 │   │   ├── LoginPage.jsx        # Tela de autenticação
 │   │   ├── LoginPage.test.jsx   # Testes RTL de autenticação e validação de login
 │   │   └── RegisterPage.jsx     # Tela de cadastro com medidor de força de senha
+│   ├── routes/
+│   │   ├── ProtectedRoute.jsx   # Guarda de rota que exige autenticação e preserva destino pós-login
+│   │   └── ProtectedRoute.test.jsx # Testes RTL dos estados de loading, redirect e acesso liberado
 │   ├── services/
 │   │   ├── api.js               # Cliente HTTP centralizado (apiFetch + refresh single-flight + ApiError + handler 401/403)
 │   │   └── api.test.js          # Testes unitários de renovação automática e deduplicação no apiFetch
@@ -110,5 +113,5 @@ frontend/
 O [Dockerfile](Dockerfile) gera o bundle estático com `npm run build` e serve `dist/` pelo Nginx usando [nginx.conf](nginx.conf), que configura:
 
 - `try_files $uri $uri/ /index.html` para roteamento SPA;
-- Proxy reverso para `/auth`, `/tasks`, `/goals`, `/swagger-ui` e `/v3/api-docs` no container `backend:8080`;
+- Proxy reverso para `/api`, `/swagger-ui` e `/v3/api-docs` no container `backend:8080` (sem colidir com as rotas SPA `/tasks` e `/goals`);
 - Headers de segurança (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` e `Content-Security-Policy` com `script-src 'self'`).

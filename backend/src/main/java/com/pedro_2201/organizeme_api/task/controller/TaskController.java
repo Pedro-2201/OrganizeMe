@@ -22,7 +22,7 @@ import java.util.List;
 
 @Tag(name = "Tarefas", description = "Gerenciamento de tarefas pessoais (Tasks) do usuário autenticado") // Agrupamento no Swagger UI
 @RestController // Combina @Controller + @ResponseBody (retorna JSON automaticamente)
-@RequestMapping("/tasks") // Prefixo de todas as rotas dessa classe
+@RequestMapping("/api/tasks") // Prefixo de todas as rotas dessa classe
 @RequiredArgsConstructor // Gera construtor com o campo 'final' para injeção de dependências
 public class TaskController {
 
@@ -33,7 +33,7 @@ public class TaskController {
             @ApiResponse(responseCode = "200", description = "Lista de tarefas retornada com sucesso"),
             @ApiResponse(responseCode = "401", description = "Não autenticado ou token inválido/expirado", content = @Content)
     })
-    @GetMapping // Define o endpoint GET /tasks - lista tarefas do usuário logado
+    @GetMapping // Define o endpoint GET /api/tasks - lista tarefas do usuário logado
     public ResponseEntity<List<TaskResponseDTO>> findAll(@AuthenticationPrincipal User user) {
         return ResponseEntity.ok(taskService.getAllTasks(user));
     }
@@ -44,7 +44,7 @@ public class TaskController {
             @ApiResponse(responseCode = "401", description = "Não autenticado ou token inválido/expirado", content = @Content),
             @ApiResponse(responseCode = "404", description = "Tarefa não encontrada ou pertencente a outro usuário", content = @Content)
     })
-    @GetMapping("/{id}") // Define o endpoint GET /tasks/{id} - busca tarefa por ID do usuário logado
+    @GetMapping("/{id}") // Define o endpoint GET /api/tasks/{id} - busca tarefa por ID do usuário logado
     public ResponseEntity<TaskResponseDTO> findById(
             @Parameter(description = "ID da tarefa", example = "10") @PathVariable Long id,
             @AuthenticationPrincipal User user
@@ -59,7 +59,7 @@ public class TaskController {
             @ApiResponse(responseCode = "401", description = "Não autenticado ou token inválido/expirado", content = @Content),
             @ApiResponse(responseCode = "404", description = "Meta vinculada (goalId) não encontrada ou pertencente a outro usuário", content = @Content)
     })
-    @PostMapping // Define o endpoint POST /tasks - cria uma nova tarefa do usuário logado
+    @PostMapping // Define o endpoint POST /api/tasks - cria uma nova tarefa do usuário logado
     public ResponseEntity<TaskResponseDTO> create(
             @Valid @RequestBody TaskRequestDTO request,
             @AuthenticationPrincipal User user
@@ -79,7 +79,7 @@ public class TaskController {
             @ApiResponse(responseCode = "401", description = "Não autenticado ou token inválido/expirado", content = @Content),
             @ApiResponse(responseCode = "404", description = "Tarefa ou meta vinculada não encontrada ou pertencente a outro usuário", content = @Content)
     })
-    @PutMapping("/{id}") // Define o endpoint PUT /tasks/{id} - atualiza uma tarefa existente do usuário logado
+    @PutMapping("/{id}") // Define o endpoint PUT /api/tasks/{id} - atualiza uma tarefa existente do usuário logado
     public ResponseEntity<TaskResponseDTO> update(
             @Parameter(description = "ID da tarefa", example = "10") @PathVariable Long id,
             @Valid @RequestBody TaskRequestDTO request,
@@ -94,7 +94,7 @@ public class TaskController {
             @ApiResponse(responseCode = "401", description = "Não autenticado ou token inválido/expirado", content = @Content),
             @ApiResponse(responseCode = "404", description = "Tarefa não encontrada ou pertencente a outro usuário", content = @Content)
     })
-    @PatchMapping("/{id}/toggle") // Define o endpoint PATCH /tasks/{id}/toggle - alterna conclusão da tarefa
+    @PatchMapping("/{id}/toggle") // Define o endpoint PATCH /api/tasks/{id}/toggle - alterna conclusão da tarefa
     public ResponseEntity<TaskResponseDTO> toggleCompleted(
             @Parameter(description = "ID da tarefa", example = "10") @PathVariable Long id,
             @AuthenticationPrincipal User user
@@ -108,7 +108,7 @@ public class TaskController {
             @ApiResponse(responseCode = "401", description = "Não autenticado ou token inválido/expirado", content = @Content),
             @ApiResponse(responseCode = "404", description = "Tarefa não encontrada ou pertencente a outro usuário", content = @Content)
     })
-    @DeleteMapping("/{id}") // Define o endpoint DELETE /tasks/{id} - exclui tarefa do usuário logado
+    @DeleteMapping("/{id}") // Define o endpoint DELETE /api/tasks/{id} - exclui tarefa do usuário logado
     public ResponseEntity<Void> delete(
             @Parameter(description = "ID da tarefa", example = "10") @PathVariable Long id,
             @AuthenticationPrincipal User user

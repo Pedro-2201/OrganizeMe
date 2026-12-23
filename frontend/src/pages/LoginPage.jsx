@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import FieldError from '../components/FieldError'
 import Icon from '../components/Icon'
 import InlineAlert from '../components/InlineAlert'
@@ -7,7 +8,7 @@ import { useFormErrors } from '../hooks/useFormErrors'
 
 const KNOWN_FIELDS = ['email', 'password']
 
-function LoginPage({ onLogin, onNavigate }) {
+function LoginPage({ onLogin }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
@@ -159,15 +160,9 @@ function LoginPage({ onLogin, onNavigate }) {
         <footer className="login-footer">
           <p>
             Não tem uma conta?{' '}
-            <a
-              href="#cadastro"
-              onClick={(e) => {
-                e.preventDefault()
-                if (onNavigate) onNavigate('register')
-              }}
-            >
+            <Link to="/register">
               Cadastre-se gratuitamente
-            </a>
+            </Link>
           </p>
         </footer>
       </div>

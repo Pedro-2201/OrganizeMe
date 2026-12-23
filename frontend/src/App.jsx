@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import './App.css'
 import Sidebar from './components/Sidebar'
 import HomePage from './pages/HomePage'
@@ -7,20 +8,12 @@ import GoalsPage from './pages/GoalsPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import Toast from './components/Toast'
+import ProtectedRoute from './routes/ProtectedRoute'
 import { AuthProvider } from './contexts/AuthContext'
 import { useAuth } from './hooks/useAuth'
 import { apiFetch } from './services/api'
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
-
-function getInitialPage() {
-  const hash = window.location.hash
-  if (hash === '#tasks') return 'tasks'
-  if (hash === '#objetivos') return 'goals'
-  if (hash === '#login') return 'login'
-  if (hash === '#cadastro') return 'register'
-  return 'home'
-}
 
 function getTodayFormatted() {
   return new Date()
@@ -28,10 +21,28 @@ function getTodayFormatted() {
     .toUpperCase()
 }
 
+// ─── Layout Protegido ───────────────────────────────────────────────────────
+
+function AppShell({ user, onLogout, pendingTasksCount, activeGoalsCount }) {
+  return (
+    <div className="app-shell">
+      <Sidebar
+        user={user}
+        onLogout={onLogout}
+        pendingTasksCount={pendingTasksCount}
+        activeGoalsCount={activeGoalsCount}
+      />
+      <Outlet />
+    </div>
+  )
+}
+
 // ─── Conteúdo Principal ─────────────────────────────────────────────────────
 
-function AppContent({ activePage, onNavigate, notify }) {
-  const { user, isAuthenticated, isCheckingAuth, login, register, logout } = useAuth()
+function AppContent({ notify }) {
+  const { user, isAuthenticated, login, register, logout } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
   const [tasks, setTasks] = useState([])
   const [goals, setGoals] = useState([])
   const [isLoading, setIsLoading] = useState(false)
@@ -42,6 +53,7 @@ function AppContent({ activePage, onNavigate, notify }) {
   const [goalsReloadKey, setGoalsReloadKey] = useState(0)
 
   const todayDate = getTodayFormatted()
+  const redirectAfterLogin = location.state?.from?.pathname || '/'
 
   const retryLoadTasks = useCallback(() => {
     setTasksReloadKey((current) => current + 1)
@@ -58,7 +70,7 @@ function AppContent({ activePage, onNavigate, notify }) {
     async function loadTasks() {
       setIsLoading(true)
       try {
-        const data = await apiFetch('/tasks', {
+        const data = await apiFetch('/api/tasks', {
           defaultErrorMessage: 'Não foi possível carregar as tasks.',
         })
         if (active && data) {
@@ -88,7 +100,7 @@ function AppContent({ activePage, onNavigate, notify }) {
     async function loadGoals() {
       setIsLoadingGoals(true)
       try {
-        const data = await apiFetch('/goals', {
+        const data = await apiFetch('/api/goals', {
           defaultErrorMessage: 'Não foi possível carregar os objetivos.',
         })
         if (active && data) {
@@ -116,13 +128,13 @@ function AppContent({ activePage, onNavigate, notify }) {
   async function handleLogin(credentials) {
     const userData = await login(credentials)
     notify(`Bem-vindo de volta, ${userData.name.split(' ')[0]}!`, 'success')
-    onNavigate('home')
+    navigate(redirectAfterLogin, { replace: true })
   }
 
   async function handleRegister(userInfo) {
     await register(userInfo)
     notify('Conta criada com sucesso! Aproveite o OrganizeMe.', 'success')
-    onNavigate('home')
+    navigate('/', { replace: true })
   }
 
   async function handleLogout() {
@@ -139,7 +151,7 @@ function AppContent({ activePage, onNavigate, notify }) {
   async function handleToggleTask(task) {
     const nextCompleted = !task.completed
     try {
-      const savedTask = await apiFetch(`/tasks/${task.id}/toggle`, {
+      const savedTask = await apiFetch(`/api/tasks/${task.id}/toggle`, {
         method: 'PATCH',
         defaultErrorMessage: 'Não foi possível atualizar a task.',
       })
@@ -158,7 +170,7 @@ function AppContent({ activePage, onNavigate, notify }) {
 
   async function handleSaveTask(taskData) {
     const isEdit = Boolean(taskData.id)
-    const endpoint = isEdit ? `/tasks/${taskData.id}` : '/tasks'
+    const endpoint = isEdit ? `/api/tasks/${taskData.id}` : '/api/tasks'
     const method = isEdit ? 'PUT' : 'POST'
     const savedTask = await apiFetch(endpoint, {
       method,
@@ -180,7 +192,7 @@ function AppContent({ activePage, onNavigate, notify }) {
   async function handleDeleteTask(taskId) {
     const taskToDelete = tasks.find((t) => t.id === taskId)
     try {
-      await apiFetch(`/tasks/${taskId}`, {
+      await apiFetch(`/api/tasks/${taskId}`, {
         method: 'DELETE',
         defaultErrorMessage: 'Não foi possível excluir a task.',
       })
@@ -199,7 +211,7 @@ function AppContent({ activePage, onNavigate, notify }) {
 
   async function handleSaveGoal(goalData) {
     const isEdit = Boolean(goalData.id)
-    const endpoint = isEdit ? `/goals/${goalData.id}` : '/goals'
+    const endpoint = isEdit ? `/api/goals/${goalData.id}` : '/api/goals'
     const method = isEdit ? 'PUT' : 'POST'
     const savedGoal = await apiFetch(endpoint, {
       method,
@@ -221,7 +233,7 @@ function AppContent({ activePage, onNavigate, notify }) {
   async function handleToggleGoal(goal) {
     const nextCompleted = !goal.completed
     try {
-      const savedGoal = await apiFetch(`/goals/${goal.id}/toggle`, {
+      const savedGoal = await apiFetch(`/api/goals/${goal.id}/toggle`, {
         method: 'PATCH',
         defaultErrorMessage: 'Não foi possível atualizar o objetivo.',
       })
@@ -241,7 +253,7 @@ function AppContent({ activePage, onNavigate, notify }) {
   async function handleDeleteGoal(goalId) {
     const goalToDelete = goals.find((g) => g.id === goalId)
     try {
-      await apiFetch(`/goals/${goalId}`, {
+      await apiFetch(`/api/goals/${goalId}`, {
         method: 'DELETE',
         defaultErrorMessage: 'Não foi possível excluir o objetivo.',
       })
@@ -259,94 +271,104 @@ function AppContent({ activePage, onNavigate, notify }) {
     }
   }
 
-  // ─── Render ──────────────────────────────────────────────────────────────
-
-  if (activePage === 'login') {
-    return <LoginPage onNavigate={onNavigate} onLogin={handleLogin} />
-  }
-
-  if (activePage === 'register') {
-    return <RegisterPage onNavigate={onNavigate} onRegister={handleRegister} />
-  }
-
-  if (isCheckingAuth) {
-    return (
-      <div className="login-wrapper">
-        <div className="empty-state">
-          <p>Verificando sessão...</p>
-        </div>
-      </div>
-    )
-  }
-
-  // Redireciona para login se não autenticado ao tentar acessar páginas protegidas
-  if (!isAuthenticated) {
-    return <LoginPage onNavigate={onNavigate} onLogin={handleLogin} />
-  }
+  // ─── Rotas ───────────────────────────────────────────────────────────────
 
   return (
-    <div className="app-shell">
-      <Sidebar
-        activePage={activePage}
-        onNavigate={onNavigate}
-        user={user}
-        onLogout={handleLogout}
-        pendingTasksCount={tasks.filter((t) => !t.completed).length}
-        activeGoalsCount={goals.filter((g) => !g.completed).length}
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          isAuthenticated ? (
+            <Navigate to={redirectAfterLogin} replace />
+          ) : (
+            <LoginPage onLogin={handleLogin} />
+          )
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          isAuthenticated ? (
+            <Navigate to="/" replace />
+          ) : (
+            <RegisterPage onRegister={handleRegister} />
+          )
+        }
       />
 
-      {activePage === 'home' && (
-        <HomePage
-          user={user}
-          tasks={tasks}
-          goals={goals}
-          isLoading={isLoading}
-          tasksError={tasksLoadError}
-          goalsError={goalsLoadError}
-          onRetryTasks={retryLoadTasks}
-          onRetryGoals={retryLoadGoals}
-          onToggleTask={handleToggleTask}
-          onDeleteTask={handleDeleteTask}
-          onNavigate={onNavigate}
-          todayDate={todayDate}
-        />
-      )}
+      <Route element={<ProtectedRoute />}>
+        <Route
+          element={
+            <AppShell
+              user={user}
+              onLogout={handleLogout}
+              pendingTasksCount={tasks.filter((t) => !t.completed).length}
+              activeGoalsCount={goals.filter((g) => !g.completed).length}
+            />
+          }
+        >
+          <Route
+            path="/"
+            element={
+              <HomePage
+                user={user}
+                tasks={tasks}
+                goals={goals}
+                isLoading={isLoading}
+                tasksError={tasksLoadError}
+                goalsError={goalsLoadError}
+                onRetryTasks={retryLoadTasks}
+                onRetryGoals={retryLoadGoals}
+                onToggleTask={handleToggleTask}
+                onDeleteTask={handleDeleteTask}
+                todayDate={todayDate}
+              />
+            }
+          />
+          <Route
+            path="/tasks"
+            element={
+              <TasksPage
+                tasks={tasks}
+                goals={goals}
+                isLoading={isLoading}
+                error={tasksLoadError}
+                onRetry={retryLoadTasks}
+                onToggleTask={handleToggleTask}
+                onCreateTask={handleSaveTask}
+                onDeleteTask={handleDeleteTask}
+                todayDate={todayDate}
+              />
+            }
+          />
+          <Route
+            path="/goals"
+            element={
+              <GoalsPage
+                goals={goals}
+                tasks={tasks}
+                isLoading={isLoadingGoals}
+                error={goalsLoadError}
+                onRetry={retryLoadGoals}
+                onCreateGoal={handleSaveGoal}
+                onToggleGoal={handleToggleGoal}
+                onDeleteGoal={handleDeleteGoal}
+                todayDate={todayDate}
+              />
+            }
+          />
+        </Route>
+      </Route>
 
-      {activePage === 'tasks' && (
-        <TasksPage
-          tasks={tasks}
-          goals={goals}
-          isLoading={isLoading}
-          error={tasksLoadError}
-          onRetry={retryLoadTasks}
-          onToggleTask={handleToggleTask}
-          onCreateTask={handleSaveTask}
-          onDeleteTask={handleDeleteTask}
-          todayDate={todayDate}
-        />
-      )}
-
-      {activePage === 'goals' && (
-        <GoalsPage
-          goals={goals}
-          tasks={tasks}
-          isLoading={isLoadingGoals}
-          error={goalsLoadError}
-          onRetry={retryLoadGoals}
-          onCreateGoal={handleSaveGoal}
-          onToggleGoal={handleToggleGoal}
-          onDeleteGoal={handleDeleteGoal}
-          todayDate={todayDate}
-        />
-      )}
-    </div>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
 
 // ─── App ─────────────────────────────────────────────────────────────────────
 
 function App() {
-  const [activePage, setActivePage] = useState(getInitialPage)
+  const navigate = useNavigate()
   const [toasts, setToasts] = useState([])
 
   const dismissToast = useCallback((id) => {
@@ -358,38 +380,17 @@ function App() {
     setToasts((current) => [...current.slice(-4), { id, message, type, duration }])
   }, [])
 
-  const handleNavigate = useCallback((page) => {
-    setActivePage(page)
-    const hashMap = {
-      home: '#inicio',
-      tasks: '#tasks',
-      goals: '#objetivos',
-      login: '#login',
-      register: '#cadastro',
-    }
-    window.location.hash = hashMap[page] || '#inicio'
-  }, [])
+  const handleNavigate = useCallback((path) => {
+    navigate(path, { replace: true })
+  }, [navigate])
 
   const handleSessionExpired = useCallback((reason) => {
     notify(reason, 'info')
   }, [notify])
 
-  // Sincroniza a página com a hash da URL
-  useEffect(() => {
-    function handleHashChange() {
-      setActivePage(getInitialPage())
-    }
-    window.addEventListener('hashchange', handleHashChange)
-    return () => window.removeEventListener('hashchange', handleHashChange)
-  }, [])
-
   return (
     <AuthProvider onSessionExpired={handleSessionExpired} onNavigate={handleNavigate}>
-      <AppContent
-        activePage={activePage}
-        onNavigate={handleNavigate}
-        notify={notify}
-      />
+      <AppContent notify={notify} />
       <Toast toasts={toasts} onDismiss={dismissToast} />
     </AuthProvider>
   )
