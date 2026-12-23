@@ -239,36 +239,37 @@ As variáveis abaixo são configuradas no `.env` (utilizado pelo `docker-compose
 
 > **Fonte única de verdade dos contratos:** a tabela abaixo resume as rotas disponíveis. Para payloads completos, validações, exemplos, status (`201 Created` com header `Location` nos `POST`) e formato de erros (`ErrorResponseDTO`), consulte o **Swagger UI** (`/swagger-ui.html`) ou a especificação **OpenAPI 3** (`/v3/api-docs`) gerada diretamente das anotações do código.
 
-### Autenticação (`/auth`)
+### Autenticação (`/api/auth`)
 
 | Método | Rota | Autenticação | Descrição |
 | --- | --- | --- | --- |
-| `POST` | `/auth/register` | Pública | Registra um novo usuário, emite cookie `HttpOnly` e retorna token/dados |
-| `POST` | `/auth/login` | Pública | Autentica usuário existente, emite cookie `HttpOnly` e retorna token/dados |
-| `POST` | `/auth/logout` | Pública | Limpa o cookie `HttpOnly` de autenticação (`maxAge=0`) |
-| `GET` | `/auth/me` | Obrigatória | Valida a sessão atual e retorna `name` e `email` do usuário autenticado |
+| `POST` | `/api/auth/register` | Pública | Registra um novo usuário, emite cookies `HttpOnly` (Access + Refresh) e retorna token/dados |
+| `POST` | `/api/auth/login` | Pública | Autentica usuário existente, emite cookies `HttpOnly` (Access + Refresh) e retorna token/dados |
+| `POST` | `/api/auth/refresh` | Pública (cookie) | Rotaciona o Refresh Token (`Path=/api/auth`) e emite novo par de cookies |
+| `POST` | `/api/auth/logout` | Pública | Revoga a família do Refresh Token no banco e limpa os cookies (`maxAge=0`) |
+| `GET` | `/api/auth/me` | Obrigatória | Valida a sessão atual e retorna `name` e `email` do usuário autenticado |
 
-### Objetivos (`/goals`)
-
-| Método | Rota | Autenticação | Descrição |
-| --- | --- | --- | --- |
-| `GET` | `/goals` | Obrigatória | Lista todos os objetivos do usuário autenticado |
-| `GET` | `/goals/{id}` | Obrigatória | Busca um objetivo específico por ID (somente se pertencer ao usuário) |
-| `POST` | `/goals` | Obrigatória | Cria um novo objetivo para o usuário autenticado |
-| `PUT` | `/goals/{id}` | Obrigatória | Atualiza título, descrição, prazo e status de um objetivo existente |
-| `PATCH` | `/goals/{id}/toggle` | Obrigatória | Alterna o status `completed` de um objetivo |
-| `DELETE` | `/goals/{id}` | Obrigatória | Exclui um objetivo e desvincula suas tarefas associadas |
-
-### Tarefas (`/tasks`)
+### Objetivos (`/api/goals`)
 
 | Método | Rota | Autenticação | Descrição |
 | --- | --- | --- | --- |
-| `GET` | `/tasks` | Obrigatória | Lista todas as tarefas do usuário autenticado |
-| `GET` | `/tasks/{id}` | Obrigatória | Busca uma tarefa específica por ID (somente se pertencer ao usuário) |
-| `POST` | `/tasks` | Obrigatória | Cria uma nova tarefa (com vínculo opcional a um `goalId` do usuário) |
-| `PUT` | `/tasks/{id}` | Obrigatória | Atualiza os campos e o objetivo vinculado de uma tarefa existente |
-| `PATCH` | `/tasks/{id}/toggle` | Obrigatória | Alterna o status `completed` de uma tarefa |
-| `DELETE` | `/tasks/{id}` | Obrigatória | Exclui uma tarefa do usuário autenticado |
+| `GET` | `/api/goals` | Obrigatória | Lista todos os objetivos do usuário autenticado |
+| `GET` | `/api/goals/{id}` | Obrigatória | Busca um objetivo específico por ID (somente se pertencer ao usuário) |
+| `POST` | `/api/goals` | Obrigatória | Cria um novo objetivo para o usuário autenticado |
+| `PUT` | `/api/goals/{id}` | Obrigatória | Atualiza título, descrição, prazo e status de um objetivo existente |
+| `PATCH` | `/api/goals/{id}/toggle` | Obrigatória | Alterna o status `completed` de um objetivo |
+| `DELETE` | `/api/goals/{id}` | Obrigatória | Exclui um objetivo e desvincula suas tarefas associadas |
+
+### Tarefas (`/api/tasks`)
+
+| Método | Rota | Autenticação | Descrição |
+| --- | --- | --- | --- |
+| `GET` | `/api/tasks` | Obrigatória | Lista todas as tarefas do usuário autenticado |
+| `GET` | `/api/tasks/{id}` | Obrigatória | Busca uma tarefa específica por ID (somente se pertencer ao usuário) |
+| `POST` | `/api/tasks` | Obrigatória | Cria uma nova tarefa (com vínculo opcional a um `goalId` do usuário) |
+| `PUT` | `/api/tasks/{id}` | Obrigatória | Atualiza os campos e o objetivo vinculado de uma tarefa existente |
+| `PATCH` | `/api/tasks/{id}/toggle` | Obrigatória | Alterna o status `completed` de uma tarefa |
+| `DELETE` | `/api/tasks/{id}` | Obrigatória | Exclui uma tarefa do usuário autenticado |
 
 ---
 
