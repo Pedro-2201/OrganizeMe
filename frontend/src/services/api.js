@@ -1,12 +1,12 @@
 // Cliente HTTP centralizado para chamadas à API do OrganizeMe.
 // Usa cookies HttpOnly (credentials: 'include'), renova o Access Token via
-// /auth/refresh com deduplicação concorrente (single-flight) e trata 401/403 em um único ponto.
+// /api/auth/refresh com deduplicação concorrente (single-flight) e trata 401/403 em um único ponto.
 
 const AUTH_ENDPOINTS_WITHOUT_REFRESH = new Set([
-  '/auth/login',
-  '/auth/register',
-  '/auth/refresh',
-  '/auth/logout',
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/refresh',
+  '/api/auth/logout',
 ])
 
 let unauthorizedHandler = null
@@ -18,7 +18,7 @@ export function setUnauthorizedHandler(handler) {
 
 async function refreshAccessToken() {
   if (!refreshPromise) {
-    refreshPromise = fetch('/auth/refresh', {
+    refreshPromise = fetch('/api/auth/refresh', {
       method: 'POST',
       credentials: 'include',
     })
