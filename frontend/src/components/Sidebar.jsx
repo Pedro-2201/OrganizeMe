@@ -1,9 +1,8 @@
+import { NavLink } from 'react-router-dom'
 import Icon from './Icon'
 import ThemeToggle from './ThemeToggle'
 
 function Sidebar({
-  activePage,
-  onNavigate,
   user,
   onLogout,
   pendingTasksCount = 0,
@@ -31,27 +30,20 @@ function Sidebar({
       <div className="sidebar-section-label">MENU PRINCIPAL</div>
 
       <nav className="main-nav" aria-label="Navegação principal">
-        <a
-          className={`nav-item ${activePage === 'home' ? 'active' : ''}`}
-          href="#inicio"
-          onClick={(event) => {
-            event.preventDefault()
-            onNavigate('home')
-          }}
+        <NavLink
+          to="/"
+          end
+          className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
         >
           <span className="nav-icon">
             <Icon name="grid" size={18} />
           </span>
           <span className="nav-label">Visão geral</span>
-        </a>
+        </NavLink>
 
-        <a
-          className={`nav-item ${activePage === 'tasks' ? 'active' : ''}`}
-          href="#tasks"
-          onClick={(event) => {
-            event.preventDefault()
-            onNavigate('tasks')
-          }}
+        <NavLink
+          to="/tasks"
+          className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
         >
           <span className="nav-icon">
             <Icon name="check-square" size={18} />
@@ -62,15 +54,11 @@ function Sidebar({
               {pendingTasksCount}
             </span>
           )}
-        </a>
+        </NavLink>
 
-        <a
-          className={`nav-item ${activePage === 'goals' ? 'active' : ''}`}
-          href="#objetivos"
-          onClick={(event) => {
-            event.preventDefault()
-            onNavigate('goals')
-          }}
+        <NavLink
+          to="/goals"
+          className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
         >
           <span className="nav-icon">
             <Icon name="target" size={18} />
@@ -81,7 +69,7 @@ function Sidebar({
               {activeGoalsCount}
             </span>
           )}
-        </a>
+        </NavLink>
       </nav>
 
       <div className="sidebar-footer">

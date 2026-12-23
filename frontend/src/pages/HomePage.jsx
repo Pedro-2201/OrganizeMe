@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Icon from '../components/Icon'
 import InlineAlert from '../components/InlineAlert'
@@ -20,9 +21,9 @@ function HomePage({
   onRetryGoals,
   onToggleTask,
   onDeleteTask,
-  onNavigate,
   todayDate,
 }) {
+  const navigate = useNavigate()
   const [pendingDelete, setPendingDelete] = useState(null)
   const completedTasks = tasks.filter((task) => task.completed).length
   const pendingTasks = tasks.length - completedTasks
@@ -48,7 +49,7 @@ function HomePage({
           <button
             className="ghost-action-button"
             type="button"
-            onClick={() => onNavigate('goals')}
+            onClick={() => navigate('/goals')}
           >
             <Icon name="target" size={14} /> Ver objetivos
           </button>
@@ -67,7 +68,7 @@ function HomePage({
           <button
             className="primary-button"
             type="button"
-            onClick={() => onNavigate('tasks')}
+            onClick={() => navigate('/tasks')}
           >
             <Icon name="plus" size={16} /> Gerenciar tasks
           </button>
@@ -126,7 +127,7 @@ function HomePage({
             <button
               className="link-action-btn"
               type="button"
-              onClick={() => onNavigate('tasks')}
+              onClick={() => navigate('/tasks')}
             >
               Ver todas <Icon name="arrow-right" size={14} />
             </button>
@@ -227,7 +228,7 @@ function HomePage({
             <button
               className="link-action-btn"
               type="button"
-              onClick={() => onNavigate('goals')}
+              onClick={() => navigate('/goals')}
             >
               Gerenciar <Icon name="arrow-right" size={14} />
             </button>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import FieldError from '../components/FieldError'
 import Icon from '../components/Icon'
 import InlineAlert from '../components/InlineAlert'
@@ -26,7 +27,7 @@ function getPasswordStrength(password) {
   return { score, ...strengthLevels[score] }
 }
 
-function RegisterPage({ onRegister, onNavigate }) {
+function RegisterPage({ onRegister }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -210,15 +211,9 @@ function RegisterPage({ onRegister, onNavigate }) {
         <footer className="login-footer">
           <p>
             Já tem uma conta?{' '}
-            <a
-              href="#login"
-              onClick={(e) => {
-                e.preventDefault()
-                if (onNavigate) onNavigate('login')
-              }}
-            >
+            <Link to="/login">
               Fazer login
-            </a>
+            </Link>
           </p>
         </footer>
       </div>
