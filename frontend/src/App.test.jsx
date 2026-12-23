@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 
@@ -14,28 +15,36 @@ function jsonResponse(body, status = 200) {
   }
 }
 
-describe('App — Fluxos integrados de Login, Tasks e Goals', () => {
-  it('realiza login ponta a ponta, carrega tasks/goals e exibe mensagem de boas-vindas', async () => {
+function renderApp(initialEntries = ['/']) {
+  return render(
+    <MemoryRouter initialEntries={initialEntries}>
+      <App />
+    </MemoryRouter>
+  )
+}
+
+describe('App — Roteamento declarativo, Login, Tasks e Goals', () => {
+  it('redireciona rota protegida (/tasks) para /login e retorna após autenticação', async () => {
     const user = userEvent.setup()
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
       const url = String(input)
       const method = init.method || 'GET'
 
-      if (url === '/auth/me' && method === 'GET') {
+      if (url === '/api/auth/me' && method === 'GET') {
         return jsonResponse({ message: 'Não autenticado' }, 401)
       }
-      if (url === '/auth/refresh' && method === 'POST') {
+      if (url === '/api/auth/refresh' && method === 'POST') {
         return jsonResponse({ message: 'Refresh inválido' }, 401)
       }
-      if (url === '/auth/login' && method === 'POST') {
+      if (url === '/api/auth/login' && method === 'POST') {
         return jsonResponse({ name: 'Maria Silva', email: 'maria@email.com' }, 200)
       }
-      if (url === '/tasks' && method === 'GET') {
+      if (url === '/api/tasks' && method === 'GET') {
         return jsonResponse([
           { id: 1, title: 'Task inicial', completed: false, priority: 'MEDIUM', goal: null },
         ])
       }
-      if (url === '/goals' && method === 'GET') {
+      if (url === '/api/goals' && method === 'GET') {
         return jsonResponse([
           { id: 10, title: 'Objetivo inicial', completed: false, targetDate: null },
         ])
@@ -43,7 +52,7 @@ describe('App — Fluxos integrados de Login, Tasks e Goals', () => {
       throw new Error(`Chamada inesperada: ${method} ${url}`)
     })
 
-    render(<App />)
+    renderApp(['/tasks'])
 
     expect(await screen.findByText('Bem-vindo de volta')).toBeInTheDocument()
 
@@ -51,11 +60,12 @@ describe('App — Fluxos integrados de Login, Tasks e Goals', () => {
     await user.type(screen.getByLabelText('Senha'), 'Senha@123')
     await user.click(screen.getByRole('button', { name: 'Entrar no Workspace' }))
 
+    expect(await screen.findByRole('heading', { name: 'Minhas tasks' })).toBeInTheDocument()
     expect(await screen.findByText('Maria Silva')).toBeInTheDocument()
     expect(await screen.findByText('Bem-vindo de volta, Maria!')).toBeInTheDocument()
 
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/auth/login',
+      '/api/auth/login',
       expect.objectContaining({
         method: 'POST',
         credentials: 'include',
@@ -63,18 +73,17 @@ describe('App — Fluxos integrados de Login, Tasks e Goals', () => {
       })
     )
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/tasks',
+      '/api/tasks',
       expect.objectContaining({ credentials: 'include' })
     )
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/goals',
+      '/api/goals',
       expect.objectContaining({ credentials: 'include' })
     )
   })
 
-  it('executa fluxo integrado de criar, concluir e excluir uma task', async () => {
+  it('executa fluxo integrado de criar, concluir e excluir uma task em /tasks', async () => {
     const user = userEvent.setup()
-    window.location.hash = '#tasks'
 
     const createdTask = {
       id: 101,
@@ -91,28 +100,28 @@ describe('App — Fluxos integrados de Login, Tasks e Goals', () => {
       const url = String(input)
       const method = init.method || 'GET'
 
-      if (url === '/auth/me' && method === 'GET') {
+      if (url === '/api/auth/me' && method === 'GET') {
         return jsonResponse({ name: 'Maria Silva', email: 'maria@email.com' })
       }
-      if (url === '/tasks' && method === 'GET') {
+      if (url === '/api/tasks' && method === 'GET') {
         return jsonResponse([])
       }
-      if (url === '/goals' && method === 'GET') {
+      if (url === '/api/goals' && method === 'GET') {
         return jsonResponse([])
       }
-      if (url === '/tasks' && method === 'POST') {
+      if (url === '/api/tasks' && method === 'POST') {
         return jsonResponse(createdTask, 201)
       }
-      if (url === '/tasks/101/toggle' && method === 'PATCH') {
+      if (url === '/api/tasks/101/toggle' && method === 'PATCH') {
         return jsonResponse({ ...createdTask, completed: true })
       }
-      if (url === '/tasks/101' && method === 'DELETE') {
+      if (url === '/api/tasks/101' && method === 'DELETE') {
         return jsonResponse(null, 204)
       }
       throw new Error(`Chamada inesperada: ${method} ${url}`)
     })
 
-    render(<App />)
+    renderApp(['/tasks'])
 
     expect(await screen.findByRole('heading', { name: 'Minhas tasks' })).toBeInTheDocument()
 
@@ -141,26 +150,27 @@ describe('App — Fluxos integrados de Login, Tasks e Goals', () => {
     const confirmDialog = screen.getByRole('alertdialog')
     await user.click(within(confirmDialog).getByRole('button', { name: 'Excluir' }))
 
-    expect(await screen.findByText('Task "Escrever testes do OrganizeMe" excluída.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Task "Escrever testes do OrganizeMe" excluída.')
+    ).toBeInTheDocument()
     expect(screen.queryByText('Escrever testes do OrganizeMe')).not.toBeInTheDocument()
 
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/tasks',
+      '/api/tasks',
       expect.objectContaining({ method: 'POST', credentials: 'include' })
     )
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/tasks/101/toggle',
+      '/api/tasks/101/toggle',
       expect.objectContaining({ method: 'PATCH', credentials: 'include' })
     )
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/tasks/101',
+      '/api/tasks/101',
       expect.objectContaining({ method: 'DELETE', credentials: 'include' })
     )
   })
 
-  it('executa fluxo integrado de criar, concluir e excluir um objetivo', async () => {
+  it('executa fluxo integrado de criar, concluir e excluir um objetivo em /goals', async () => {
     const user = userEvent.setup()
-    window.location.hash = '#objetivos'
 
     const createdGoal = {
       id: 202,
@@ -174,28 +184,28 @@ describe('App — Fluxos integrados de Login, Tasks e Goals', () => {
       const url = String(input)
       const method = init.method || 'GET'
 
-      if (url === '/auth/me' && method === 'GET') {
+      if (url === '/api/auth/me' && method === 'GET') {
         return jsonResponse({ name: 'Maria Silva', email: 'maria@email.com' })
       }
-      if (url === '/tasks' && method === 'GET') {
+      if (url === '/api/tasks' && method === 'GET') {
         return jsonResponse([])
       }
-      if (url === '/goals' && method === 'GET') {
+      if (url === '/api/goals' && method === 'GET') {
         return jsonResponse([])
       }
-      if (url === '/goals' && method === 'POST') {
+      if (url === '/api/goals' && method === 'POST') {
         return jsonResponse(createdGoal, 201)
       }
-      if (url === '/goals/202/toggle' && method === 'PATCH') {
+      if (url === '/api/goals/202/toggle' && method === 'PATCH') {
         return jsonResponse({ ...createdGoal, completed: true })
       }
-      if (url === '/goals/202' && method === 'DELETE') {
+      if (url === '/api/goals/202' && method === 'DELETE') {
         return jsonResponse(null, 204)
       }
       throw new Error(`Chamada inesperada: ${method} ${url}`)
     })
 
-    render(<App />)
+    renderApp(['/goals'])
 
     expect(await screen.findByRole('heading', { name: 'Meus objetivos' })).toBeInTheDocument()
 
@@ -230,50 +240,83 @@ describe('App — Fluxos integrados de Login, Tasks e Goals', () => {
     expect(screen.queryByText('Concluir Fase 1 do Roadmap')).not.toBeInTheDocument()
 
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/goals',
+      '/api/goals',
       expect.objectContaining({ method: 'POST', credentials: 'include' })
     )
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/goals/202/toggle',
+      '/api/goals/202/toggle',
       expect.objectContaining({ method: 'PATCH', credentials: 'include' })
     )
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/goals/202',
+      '/api/goals/202',
       expect.objectContaining({ method: 'DELETE', credentials: 'include' })
     )
   })
 
-  it('restaura sessão automaticamente via /auth/refresh quando /auth/me retorna 401', async () => {
+  it('restaura sessão automaticamente via /api/auth/refresh quando /api/auth/me retorna 401', async () => {
     let meCalls = 0
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
       const url = String(input)
       const method = init.method || 'GET'
 
-      if (url === '/auth/me' && method === 'GET') {
+      if (url === '/api/auth/me' && method === 'GET') {
         meCalls += 1
         return meCalls === 1
           ? jsonResponse({ message: 'Access token expirado' }, 401)
           : jsonResponse({ name: 'Maria Silva', email: 'maria@email.com' }, 200)
       }
-      if (url === '/auth/refresh' && method === 'POST') {
+      if (url === '/api/auth/refresh' && method === 'POST') {
         return jsonResponse({ token: 'new-access', name: 'Maria Silva', email: 'maria@email.com' }, 200)
       }
-      if (url === '/tasks' && method === 'GET') {
+      if (url === '/api/tasks' && method === 'GET') {
         return jsonResponse([])
       }
-      if (url === '/goals' && method === 'GET') {
+      if (url === '/api/goals' && method === 'GET') {
         return jsonResponse([])
       }
       throw new Error(`Chamada inesperada: ${method} ${url}`)
     })
 
-    render(<App />)
+    renderApp(['/'])
 
     expect(await screen.findByText('Maria Silva')).toBeInTheDocument()
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/auth/refresh',
+      '/api/auth/refresh',
       expect.objectContaining({ method: 'POST', credentials: 'include' })
     )
     expect(meCalls).toBe(2)
+  })
+
+  it('navega com URLs limpas pela Sidebar atualizando aria-current="page"', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url === '/api/auth/me') {
+        return jsonResponse({ name: 'Maria Silva', email: 'maria@email.com' })
+      }
+      if (url === '/api/tasks' || url === '/api/goals') {
+        return jsonResponse([])
+      }
+      throw new Error(`Chamada inesperada: ${url}`)
+    })
+
+    renderApp(['/'])
+
+    const navHome = await screen.findByRole('link', { name: 'Visão geral' })
+    const navTasks = screen.getByRole('link', { name: 'Minhas tasks' })
+    const navGoals = screen.getByRole('link', { name: 'Objetivos' })
+
+    expect(navHome).toHaveAttribute('aria-current', 'page')
+    expect(navTasks).toHaveAttribute('href', '/tasks')
+    expect(navGoals).toHaveAttribute('href', '/goals')
+
+    await user.click(navTasks)
+    expect(await screen.findByRole('heading', { name: 'Minhas tasks' })).toBeInTheDocument()
+    expect(navTasks).toHaveAttribute('aria-current', 'page')
+    expect(navHome).not.toHaveAttribute('aria-current')
+
+    await user.click(navGoals)
+    expect(await screen.findByRole('heading', { name: 'Meus objetivos' })).toBeInTheDocument()
+    expect(navGoals).toHaveAttribute('aria-current', 'page')
   })
 })
