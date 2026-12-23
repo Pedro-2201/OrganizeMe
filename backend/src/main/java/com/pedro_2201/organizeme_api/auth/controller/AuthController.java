@@ -29,7 +29,7 @@ import java.util.Map;
 
 @Tag(name = "Autenticação", description = "Cadastro, login, renovação de sessão (refresh), logout e validação do usuário") // Nome e descrição do grupo no Swagger UI
 @RestController // Combina @Controller + @ResponseBody (retorna JSON automaticamente)
-@RequestMapping("/auth") // Prefixo de todas as rotas dessa classe
+@RequestMapping("/api/auth") // Prefixo de todas as rotas dessa classe
 @RequiredArgsConstructor // Gera construtor com os campos 'final' para injeção de dependências
 public class AuthController {
 
@@ -157,7 +157,7 @@ public class AuthController {
                 .httpOnly(true)
                 .secure(isSecureRequest(request))
                 .sameSite("Lax")
-                .path("/auth") // Escopo restrito: só é enviado em requisições de /auth/*
+                .path("/api/auth") // Escopo restrito: só é enviado em requisições de /api/auth/*
                 .maxAge(maxAgeSeconds)
                 .build();
     }

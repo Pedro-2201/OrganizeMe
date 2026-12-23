@@ -41,7 +41,7 @@ public class OpenApiConfig {
                                 .name(AuthController.TOKEN_COOKIE_NAME)
                                 .type(SecurityScheme.Type.APIKEY)
                                 .in(SecurityScheme.In.COOKIE)
-                                .description("Cookie HttpOnly emitido automaticamente pelos endpoints /auth/login e /auth/register.")))
+                                .description("Cookie HttpOnly emitido automaticamente pelos endpoints /api/auth/login e /api/auth/register.")))
                 // Dois addSecurityItem separados significam OU (aceita Bearer OU Cookie), e não E
                 .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH_SCHEME))
                 .addSecurityItem(new SecurityRequirement().addList(COOKIE_AUTH_SCHEME));

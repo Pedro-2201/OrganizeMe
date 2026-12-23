@@ -34,7 +34,7 @@ class GlobalExceptionHandlerTest {
     @BeforeEach
     void setUp() {
         handler = new GlobalExceptionHandler();
-        request = new MockHttpServletRequest("GET", "/tasks/10");
+        request = new MockHttpServletRequest("GET", "/api/tasks/10");
     }
 
     @Test
@@ -50,7 +50,7 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody().status()).isEqualTo(404);
         assertThat(response.getBody().error()).isEqualTo("Not Found");
         assertThat(response.getBody().message()).isEqualTo("Tarefa não encontrada com o ID: 10");
-        assertThat(response.getBody().path()).isEqualTo("/tasks/10");
+        assertThat(response.getBody().path()).isEqualTo("/api/tasks/10");
         assertThat(response.getBody().fieldErrors()).isNull();
         assertThat(response.getBody().timestamp()).isNotNull();
     }
@@ -58,7 +58,7 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("Deve retornar 404 para GoalNotFoundException")
     void shouldHandleGoalNotFound() {
-        request.setRequestURI("/goals/20");
+        request.setRequestURI("/api/goals/20");
         ResponseEntity<ErrorResponseDTO> response = handler.handleGoalNotFound(
                 new GoalNotFoundException(20L),
                 request
@@ -67,13 +67,13 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().message()).isEqualTo("Meta não encontrada com o ID: 20");
-        assertThat(response.getBody().path()).isEqualTo("/goals/20");
+        assertThat(response.getBody().path()).isEqualTo("/api/goals/20");
     }
 
     @Test
     @DisplayName("Deve retornar 404 para UserNotFoundException")
     void shouldHandleUserNotFound() {
-        request.setRequestURI("/auth/login");
+        request.setRequestURI("/api/auth/login");
         ResponseEntity<ErrorResponseDTO> response = handler.handleUserNotFound(
                 new UserNotFoundException(),
                 request
@@ -82,7 +82,7 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().message()).isEqualTo("Usuário não encontrado.");
-        assertThat(response.getBody().path()).isEqualTo("/auth/login");
+        assertThat(response.getBody().path()).isEqualTo("/api/auth/login");
     }
 
     @Test
@@ -104,7 +104,7 @@ class GlobalExceptionHandlerTest {
     @DisplayName("Deve retornar 405 para HttpRequestMethodNotSupportedException")
     void shouldHandleMethodNotSupported() {
         request.setMethod("DELETE");
-        request.setRequestURI("/auth/me");
+        request.setRequestURI("/api/auth/me");
         HttpRequestMethodNotSupportedException ex = new HttpRequestMethodNotSupportedException("DELETE");
 
         ResponseEntity<ErrorResponseDTO> response = handler.handleMethodNotSupported(ex, request);
@@ -114,13 +114,13 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody().status()).isEqualTo(405);
         assertThat(response.getBody().error()).isEqualTo("Method Not Allowed");
         assertThat(response.getBody().message()).isEqualTo("Método HTTP 'DELETE' não suportado para este endpoint.");
-        assertThat(response.getBody().path()).isEqualTo("/auth/me");
+        assertThat(response.getBody().path()).isEqualTo("/api/auth/me");
     }
 
     @Test
     @DisplayName("Deve retornar 409 para EmailAlreadyExistsException")
     void shouldHandleEmailAlreadyExists() {
-        request.setRequestURI("/auth/register");
+        request.setRequestURI("/api/auth/register");
         ResponseEntity<ErrorResponseDTO> response = handler.handleEmailAlreadyExists(
                 new EmailAlreadyExistsException(),
                 request
@@ -201,7 +201,7 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("Deve retornar 401 para BadCredentialsException")
     void shouldHandleBadCredentials() {
-        request.setRequestURI("/auth/login");
+        request.setRequestURI("/api/auth/login");
         ResponseEntity<ErrorResponseDTO> response = handler.handleBadCredentials(
                 new BadCredentialsException("Bad credentials"),
                 request
@@ -215,7 +215,7 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("Deve retornar 401 para InvalidRefreshTokenException")
     void shouldHandleInvalidRefreshToken() {
-        request.setRequestURI("/auth/refresh");
+        request.setRequestURI("/api/auth/refresh");
         ResponseEntity<ErrorResponseDTO> response = handler.handleInvalidRefreshToken(
                 new InvalidRefreshTokenException("Sessão revogada por segurança. Faça login novamente."),
                 request
@@ -225,7 +225,7 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().status()).isEqualTo(401);
         assertThat(response.getBody().message()).isEqualTo("Sessão revogada por segurança. Faça login novamente.");
-        assertThat(response.getBody().path()).isEqualTo("/auth/refresh");
+        assertThat(response.getBody().path()).isEqualTo("/api/auth/refresh");
     }
 
     @Test

@@ -34,7 +34,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable) // Desabilita CSRF pois a API utiliza autenticação JWT stateless
                 .cors(cors -> cors.configurationSource(corsConfigurationSource())) // Aplica as configurações de CORS
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/register", "/auth/login", "/auth/refresh", "/auth/logout").permitAll() // Rotas públicas de autenticação
+                        .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll() // Rotas públicas de autenticação
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll() // Documentação Swagger pública
                         .anyRequest().authenticated() // Todas as outras rotas (incluindo /auth/me) exigem autenticação prévia
                 )
