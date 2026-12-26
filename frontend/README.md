@@ -68,6 +68,10 @@ frontend/
 │   ├── hooks/
 │   │   ├── useAuth.js           # Acesso ao AuthContext
 │   │   ├── useFormErrors.js     # Mapeamento de fieldErrors por campo e foco acessível
+│   │   ├── useGoals.js          # Estado e operações CRUD de objetivos (/api/goals)
+│   │   ├── useGoals.test.js     # Testes unitários do hook useGoals
+│   │   ├── useTasks.js          # Estado e operações CRUD de tarefas (/api/tasks)
+│   │   ├── useTasks.test.js     # Testes unitários do hook useTasks
 │   │   └── useTheme.js          # Gerenciamento de tema (sistema + override em localStorage)
 │   ├── pages/
 │   │   ├── HomePage.jsx         # Dashboard com resumo, prioridades do dia e objetivos ativos

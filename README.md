@@ -119,7 +119,7 @@ OrganizeMe/
 │   ├── src/
 │   │   ├── components/          # ConfirmDialog, FieldError, Icon, InlineAlert, Modal, Sidebar, ThemeToggle, Toast
 │   │   ├── contexts/            # AuthContext
-│   │   ├── hooks/               # useAuth, useFormErrors, useTheme
+│   │   ├── hooks/               # useAuth, useFormErrors, useGoals, useTasks, useTheme (+ *.test.js)
 │   │   ├── pages/               # HomePage, TasksPage, GoalsPage, LoginPage, RegisterPage (+ *.test.jsx)
 │   │   ├── services/            # api.js (cliente HTTP centralizado com credentials: 'include')
 │   │   ├── test/                # setup.js (configuração Vitest + Testing Library)
