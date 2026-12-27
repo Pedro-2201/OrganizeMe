@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { apiFetch } from '../services/api'
+import * as tasksService from '../services/tasks'
 
 /**
  * Gerencia o estado e as operações CRUD de tarefas (Tasks) do usuário autenticado.
@@ -22,9 +22,7 @@ export function useTasks({ isAuthenticated, userEmail, notify }) {
     async function loadTasks() {
       setIsLoading(true)
       try {
-        const data = await apiFetch('/api/tasks', {
-          defaultErrorMessage: 'Não foi possível carregar as tasks.',
-        })
+        const data = await tasksService.listTasks()
         if (active && data) {
           setTasks(data)
           setError('')
@@ -49,13 +47,9 @@ export function useTasks({ isAuthenticated, userEmail, notify }) {
   const saveTask = useCallback(
     async (taskData) => {
       const isEdit = Boolean(taskData.id)
-      const endpoint = isEdit ? `/api/tasks/${taskData.id}` : '/api/tasks'
-      const method = isEdit ? 'PUT' : 'POST'
-      const savedTask = await apiFetch(endpoint, {
-        method,
-        body: JSON.stringify(taskData),
-        defaultErrorMessage: 'Não foi possível salvar a task.',
-      })
+      const savedTask = isEdit
+        ? await tasksService.updateTask(taskData.id, taskData)
+        : await tasksService.createTask(taskData)
       setTasks((current) => {
         const exists = current.some((item) => item.id === savedTask.id)
         return exists
@@ -77,10 +71,7 @@ export function useTasks({ isAuthenticated, userEmail, notify }) {
     async (task) => {
       const nextCompleted = !task.completed
       try {
-        const savedTask = await apiFetch(`/api/tasks/${task.id}/toggle`, {
-          method: 'PATCH',
-          defaultErrorMessage: 'Não foi possível atualizar a task.',
-        })
+        const savedTask = await tasksService.toggleTask(task.id)
         setTasks((current) =>
           current.map((item) => (item.id === savedTask.id ? savedTask : item))
         )
@@ -102,10 +93,7 @@ export function useTasks({ isAuthenticated, userEmail, notify }) {
     async (taskId) => {
       const taskToDelete = tasks.find((t) => t.id === taskId)
       try {
-        await apiFetch(`/api/tasks/${taskId}`, {
-          method: 'DELETE',
-          defaultErrorMessage: 'Não foi possível excluir a task.',
-        })
+        await tasksService.deleteTask(taskId)
         setTasks((current) => current.filter((item) => item.id !== taskId))
         notify(
           taskToDelete ? `Task "${taskToDelete.title}" excluída.` : 'Task excluída com sucesso.',
