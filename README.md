@@ -121,7 +121,7 @@ OrganizeMe/
 │   │   ├── contexts/            # AuthContext
 │   │   ├── hooks/               # useAuth, useFormErrors, useGoals, useTasks, useTheme (+ *.test.js)
 │   │   ├── pages/               # HomePage, TasksPage, GoalsPage, LoginPage, RegisterPage (+ *.test.jsx)
-│   │   ├── services/            # api.js (cliente HTTP centralizado com credentials: 'include')
+│   │   ├── services/            # api.js (cliente HTTP base), auth.js, tasks.js, goals.js (+ *.test.js)
 │   │   ├── test/                # setup.js (configuração Vitest + Testing Library)
 │   │   ├── App.jsx
 │   │   ├── App.test.jsx
