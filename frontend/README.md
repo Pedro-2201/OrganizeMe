@@ -87,7 +87,13 @@ frontend/
 │   │   └── ProtectedRoute.test.jsx # Testes RTL dos estados de loading, redirect e acesso liberado
 │   ├── services/
 │   │   ├── api.js               # Cliente HTTP centralizado (apiFetch + refresh single-flight + ApiError + handler 401/403)
-│   │   └── api.test.js          # Testes unitários de renovação automática e deduplicação no apiFetch
+│   │   ├── api.test.js          # Testes unitários de renovação automática e deduplicação no apiFetch
+│   │   ├── auth.js              # Operações HTTP de autenticação (/api/auth/*)
+│   │   ├── auth.test.js         # Testes unitários do serviço de autenticação
+│   │   ├── goals.js             # Operações HTTP de objetivos (/api/goals/*)
+│   │   ├── goals.test.js        # Testes unitários do serviço de objetivos
+│   │   ├── tasks.js             # Operações HTTP de tarefas (/api/tasks/*)
+│   │   └── tasks.test.js        # Testes unitários do serviço de tarefas
 │   ├── test/
 │   │   └── setup.js             # Configuração global (@testing-library/jest-dom + polyfills jsdom)
 │   ├── App.jsx                  # Composição da aplicação, estado de dados e roteamento por hash

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { apiFetch } from '../services/api'
+import * as goalsService from '../services/goals'
 
 /**
  * Gerencia o estado e as operações CRUD de objetivos (Goals) do usuário autenticado.
@@ -22,9 +22,7 @@ export function useGoals({ isAuthenticated, userEmail, notify, onGoalDeleted }) 
     async function loadGoals() {
       setIsLoading(true)
       try {
-        const data = await apiFetch('/api/goals', {
-          defaultErrorMessage: 'Não foi possível carregar os objetivos.',
-        })
+        const data = await goalsService.listGoals()
         if (active && data) {
           setGoals(data)
           setError('')
@@ -49,13 +47,9 @@ export function useGoals({ isAuthenticated, userEmail, notify, onGoalDeleted }) 
   const saveGoal = useCallback(
     async (goalData) => {
       const isEdit = Boolean(goalData.id)
-      const endpoint = isEdit ? `/api/goals/${goalData.id}` : '/api/goals'
-      const method = isEdit ? 'PUT' : 'POST'
-      const savedGoal = await apiFetch(endpoint, {
-        method,
-        body: JSON.stringify(goalData),
-        defaultErrorMessage: 'Não foi possível salvar o objetivo.',
-      })
+      const savedGoal = isEdit
+        ? await goalsService.updateGoal(goalData.id, goalData)
+        : await goalsService.createGoal(goalData)
       setGoals((current) => {
         const exists = current.some((item) => item.id === savedGoal.id)
         return exists
@@ -77,10 +71,7 @@ export function useGoals({ isAuthenticated, userEmail, notify, onGoalDeleted }) 
     async (goal) => {
       const nextCompleted = !goal.completed
       try {
-        const savedGoal = await apiFetch(`/api/goals/${goal.id}/toggle`, {
-          method: 'PATCH',
-          defaultErrorMessage: 'Não foi possível atualizar o objetivo.',
-        })
+        const savedGoal = await goalsService.toggleGoal(goal.id)
         setGoals((current) =>
           current.map((item) => (item.id === savedGoal.id ? savedGoal : item))
         )
@@ -102,10 +93,7 @@ export function useGoals({ isAuthenticated, userEmail, notify, onGoalDeleted }) 
     async (goalId) => {
       const goalToDelete = goals.find((g) => g.id === goalId)
       try {
-        await apiFetch(`/api/goals/${goalId}`, {
-          method: 'DELETE',
-          defaultErrorMessage: 'Não foi possível excluir o objetivo.',
-        })
+        await goalsService.deleteGoal(goalId)
         setGoals((current) => current.filter((item) => item.id !== goalId))
         onGoalDeleted?.(goalId)
         notify(

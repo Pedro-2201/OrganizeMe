@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AuthContext } from '../hooks/useAuth'
-import { apiFetch, setUnauthorizedHandler } from '../services/api'
+import { setUnauthorizedHandler } from '../services/api'
+import * as authService from '../services/auth'
 
 export function AuthProvider({ children, onSessionExpired, onNavigate }) {
   const [user, setUser] = useState(null)
@@ -17,7 +18,7 @@ export function AuthProvider({ children, onSessionExpired, onNavigate }) {
     if (isLoggingOutRef.current) return
     isLoggingOutRef.current = true
     try {
-      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {})
+      await authService.logoutUser()
     } finally {
       setUser(null)
       if (notifyReason && onSessionExpired) {
@@ -43,7 +44,7 @@ export function AuthProvider({ children, onSessionExpired, onNavigate }) {
     let active = true
     async function verifySession() {
       try {
-        const userData = await apiFetch('/api/auth/me', { skipAuthRedirect: true })
+        const userData = await authService.getCurrentUser()
         if (active && userData) {
           setUser(userData)
         }
@@ -64,31 +65,14 @@ export function AuthProvider({ children, onSessionExpired, onNavigate }) {
   }, [])
 
   const login = useCallback(async (credentials) => {
-    const data = await apiFetch('/api/auth/login', {
-      method: 'POST',
-      skipAuthRedirect: true,
-      defaultErrorMessage: 'Email ou senha incorretos.',
-      body: JSON.stringify({
-        email: credentials.email,
-        password: credentials.password,
-      }),
-    })
+    const data = await authService.loginUser(credentials)
     const userData = { name: data.name, email: data.email }
     setUser(userData)
     return userData
   }, [])
 
   const register = useCallback(async (userInfo) => {
-    const data = await apiFetch('/api/auth/register', {
-      method: 'POST',
-      skipAuthRedirect: true,
-      defaultErrorMessage: 'Não foi possível criar a conta. Tente novamente.',
-      body: JSON.stringify({
-        name: userInfo.name,
-        email: userInfo.email,
-        password: userInfo.password,
-      }),
-    })
+    const data = await authService.registerUser(userInfo)
     const userData = { name: data.name, email: data.email }
     setUser(userData)
     return userData
