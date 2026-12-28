@@ -113,6 +113,9 @@ OrganizeMe/
 │   ├── Dockerfile               # Build multi-stage (Maven + Eclipse Temurin JRE 21)
 │   ├── README.md                # Guia técnico do backend (execução local, env vars, Swagger)
 │   └── pom.xml
+├── docs/
+│   ├── architecture.md          # Arquitetura full-stack (camadas, sessão Refresh Token, proxy SPA e testes)
+│   └── adr/                     # Architecture Decision Records (ADRs 001–004)
 ├── frontend/
 │   ├── public/
 │   │   └── theme-init.js        # Inicialização síncrona do tema claro/escuro (anti-FOUC)
@@ -141,6 +144,8 @@ OrganizeMe/
 
 Para detalhes específicos de execução local, estrutura interna e convenções de cada camada, acesse os guias dedicados:
 
+- **[Arquitetura (`docs/architecture.md`)](docs/architecture.md):** visão técnica full-stack, fluxo de requisições, sessão com Refresh Token, proxy reverso/SPA e estratégia de testes.
+- **[Decisões Arquiteturais (`docs/adr/`)](docs/adr/README.md):** registros (ADRs 001–004) explicando as principais decisões técnicas do projeto.
 - **[Backend (`backend/README.md`)](backend/README.md):** configuração de banco PostgreSQL, Maven Wrapper, variáveis de ambiente, Swagger/OpenAPI e build Docker.
 - **[Frontend (`frontend/README.md`)](frontend/README.md):** scripts Vite/Oxlint, estrutura de componentes, padrões de tratamento de erro, tema claro/escuro e configuração do Nginx.
 
