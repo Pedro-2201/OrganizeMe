@@ -130,8 +130,8 @@ Todos os erros retornam o record `ErrorResponseDTO` (`timestamp`, `status`, `err
 | Diretório | Responsabilidade | Principais arquivos |
 | :--- | :--- | :--- |
 | **`src/services/`** | Único ponto que conhece `fetch` e URLs `/api/*`. | `api.js` (cliente base `apiFetch`, `ApiError`, refresh `single-flight`, handler `401`/`403`), `auth.js`, `tasks.js`, `goals.js`. |
-| **`src/hooks/`** | Estado, carregamento, efeitos e ações CRUD por domínio. | `useTasks.js`, `useGoals.js`, `useAuth.js`, `useFormErrors.js`, `useTheme.js`. |
-| **`src/contexts/`** | Estado global de sessão do usuário autenticado. | `AuthContext.jsx` (`verifySession`, `login`, `register`, `logout`). |
+| **`src/hooks/`** | Estado, carregamento, efeitos e ações CRUD por domínio. | `useTasks.js`, `useGoals.js`, `useAuth.js`, `useToast.js`, `useFormErrors.js`, `useTheme.js`. |
+| **`src/contexts/`** | Estado global de sessão e notificações (toasts). | `AuthContext.jsx` (`verifySession`, `login`, `register`, `logout`), `ToastContext.jsx` (`ToastProvider` + `<Toast />` único). |
 | **`src/routes/`** | Proteção declarativa de rotas privadas. | `ProtectedRoute.jsx` (loading, redirect para `/login` preservando `state.from`, `<Outlet />`). |
 | **`src/pages/`** | Composição de telas. | `HomePage.jsx`, `TasksPage.jsx`, `GoalsPage.jsx`, `LoginPage.jsx`, `RegisterPage.jsx`. |
 | **`src/components/`** | Componentes reutilizáveis e acessíveis de UI. | `Sidebar.jsx`, `Modal.jsx`, `ConfirmDialog.jsx`, `InlineAlert.jsx`, `FieldError.jsx`, `Toast.jsx`, `Icon.jsx`, `ThemeToggle.jsx`. |
@@ -173,4 +173,4 @@ Configurado com `<BrowserRouter>` em `src/main.jsx` e `<Routes>` em `src/App.jsx
 | :--- | :--- | :--- | :--- |
 | **Backend (unitários)** | JUnit 5 + Mockito + AssertJ | **79 testes** em `AuthServiceTest` (8), `JwtServiceTest` (8), `RefreshTokenServiceTest` (9), `GoalServiceTest` (17), `TaskServiceTest` (20) e `GlobalExceptionHandlerTest` (17) | `.\mvnw.cmd test "-Dtest=*ServiceTest,GlobalExceptionHandlerTest"` |
 | **Backend (contexto)** | `@SpringBootTest` | `OrganizemeApiApplicationTests` (1 teste validando subida do contexto e conexão JPA/PostgreSQL) | `.\mvnw.cmd test` |
-| **Frontend** | Vitest + React Testing Library + `user-event` (`jsdom`) | **54 testes em 11 arquivos** cobrindo `services/` (`api`, `auth`, `tasks`, `goals`), `routes/ProtectedRoute`, `hooks/` (`useTasks`, `useGoals`), `pages/` (`LoginPage`, `TasksPage`, `GoalsPage`) e fluxos integrados em `App.test.jsx` | `npm test` |
+| **Frontend** | Vitest + React Testing Library + `user-event` (`jsdom`) | **57 testes em 12 arquivos** cobrindo `services/` (`api`, `auth`, `tasks`, `goals`), `routes/ProtectedRoute`, `contexts/ToastContext`, `hooks/` (`useTasks`, `useGoals`), `pages/` (`LoginPage`, `TasksPage`, `GoalsPage`) e fluxos integrados em `App.test.jsx` | `npm test` |

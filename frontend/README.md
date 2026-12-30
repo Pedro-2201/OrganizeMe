@@ -64,7 +64,9 @@ frontend/
 │   │   ├── ThemeToggle.jsx      # Botão de alternância Light/Dark Mode
 │   │   └── Toast.jsx            # Região única de notificações flutuantes (pausa no foco/hover)
 │   ├── contexts/
-│   │   └── AuthContext.jsx      # Estado global de autenticação e validação de sessão (/auth/me)
+│   │   ├── AuthContext.jsx      # Estado global de autenticação e validação de sessão (/api/auth/me)
+│   │   ├── ToastContext.jsx     # Estado global de toasts e renderização única do <Toast />
+│   │   └── ToastContext.test.jsx # Testes unitários do ToastContext e useToast
 │   ├── hooks/
 │   │   ├── useAuth.js           # Acesso ao AuthContext
 │   │   ├── useFormErrors.js     # Mapeamento de fieldErrors por campo e foco acessível
@@ -72,7 +74,8 @@ frontend/
 │   │   ├── useGoals.test.js     # Testes unitários do hook useGoals
 │   │   ├── useTasks.js          # Estado e operações CRUD de tarefas (/api/tasks)
 │   │   ├── useTasks.test.js     # Testes unitários do hook useTasks
-│   │   └── useTheme.js          # Gerenciamento de tema (sistema + override em localStorage)
+│   │   ├── useTheme.js          # Gerenciamento de tema (sistema + override em localStorage)
+│   │   └── useToast.js          # Acesso ao ToastContext
 │   ├── pages/
 │   │   ├── HomePage.jsx         # Dashboard com resumo, prioridades do dia e objetivos ativos
 │   │   ├── TasksPage.jsx        # Listagem, busca, filtros e CRUD de tarefas

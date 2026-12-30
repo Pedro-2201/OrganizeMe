@@ -121,8 +121,8 @@ OrganizeMe/
 │   │   └── theme-init.js        # Inicialização síncrona do tema claro/escuro (anti-FOUC)
 │   ├── src/
 │   │   ├── components/          # ConfirmDialog, FieldError, Icon, InlineAlert, Modal, Sidebar, ThemeToggle, Toast
-│   │   ├── contexts/            # AuthContext
-│   │   ├── hooks/               # useAuth, useFormErrors, useGoals, useTasks, useTheme (+ *.test.js)
+│   │   ├── contexts/            # AuthContext, ToastContext (+ ToastContext.test.jsx)
+│   │   ├── hooks/               # useAuth, useFormErrors, useGoals, useTasks, useTheme, useToast (+ *.test.js)
 │   │   ├── pages/               # HomePage, TasksPage, GoalsPage, LoginPage, RegisterPage (+ *.test.jsx)
 │   │   ├── services/            # api.js (cliente HTTP base), auth.js, tasks.js, goals.js (+ *.test.js)
 │   │   ├── test/                # setup.js (configuração Vitest + Testing Library)
