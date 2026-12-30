@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import './App.css'
 import Sidebar from './components/Sidebar'
@@ -7,12 +7,13 @@ import TasksPage from './pages/TasksPage'
 import GoalsPage from './pages/GoalsPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
-import Toast from './components/Toast'
 import ProtectedRoute from './routes/ProtectedRoute'
 import { AuthProvider } from './contexts/AuthContext'
+import { ToastProvider } from './contexts/ToastContext'
 import { useAuth } from './hooks/useAuth'
 import { useGoals } from './hooks/useGoals'
 import { useTasks } from './hooks/useTasks'
+import { useToast } from './hooks/useToast'
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -40,8 +41,9 @@ function AppShell({ user, onLogout, pendingTasksCount, activeGoalsCount }) {
 
 // ─── Conteúdo Principal ─────────────────────────────────────────────────────
 
-function AppContent({ notify }) {
+function AppContent() {
   const { user, isAuthenticated, login, register, logout } = useAuth()
+  const { notify } = useToast()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -193,34 +195,40 @@ function AppContent({ notify }) {
   )
 }
 
-// ─── App ─────────────────────────────────────────────────────────────────────
+// ─── Ponte Auth + Toast + Router ─────────────────────────────────────────────
 
-function App() {
+function AppAuthBoundary() {
   const navigate = useNavigate()
-  const [toasts, setToasts] = useState([])
+  const { notify } = useToast()
 
-  const dismissToast = useCallback((id) => {
-    setToasts((current) => current.filter((t) => t.id !== id))
-  }, [])
+  const handleNavigate = useCallback(
+    (path) => {
+      navigate(path, { replace: true })
+    },
+    [navigate]
+  )
 
-  const notify = useCallback((message, type = 'success', duration) => {
-    const id = Date.now() + Math.random().toString(36).slice(2, 6)
-    setToasts((current) => [...current.slice(-4), { id, message, type, duration }])
-  }, [])
-
-  const handleNavigate = useCallback((path) => {
-    navigate(path, { replace: true })
-  }, [navigate])
-
-  const handleSessionExpired = useCallback((reason) => {
-    notify(reason, 'info')
-  }, [notify])
+  const handleSessionExpired = useCallback(
+    (reason) => {
+      notify(reason, 'info')
+    },
+    [notify]
+  )
 
   return (
     <AuthProvider onSessionExpired={handleSessionExpired} onNavigate={handleNavigate}>
-      <AppContent notify={notify} />
-      <Toast toasts={toasts} onDismiss={dismissToast} />
+      <AppContent />
     </AuthProvider>
+  )
+}
+
+// ─── App ─────────────────────────────────────────────────────────────────────
+
+function App() {
+  return (
+    <ToastProvider>
+      <AppAuthBoundary />
+    </ToastProvider>
   )
 }
 
